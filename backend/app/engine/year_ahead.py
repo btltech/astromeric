@@ -5,10 +5,11 @@ Year-Ahead Forecast: Monthly breakdowns with Solar Return, eclipses,
 major transits, and personalized themes.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Dict, List, Optional
 
 from ..interpretation.translations import get_translation
+from . import sky_events
 
 # Zodiac signs in order
 ZODIAC_ORDER = [
@@ -42,132 +43,76 @@ MONTH_NAMES = [
     "December",
 ]
 
-# 2025-2026 Eclipse data, pre-computed with Swiss Ephemeris
-# (swe.sol_eclipse_when_glob / swe.lun_eclipse_when). Degree is the Sun's
-# longitude within its sign for solar eclipses, the Moon's for lunar ones.
-ECLIPSES_2025_2026 = [
-    # 2025 Eclipses
-    {
-        "date": "2025-03-14",
-        "type": "Total Lunar Eclipse",
-        "sign": "Virgo",
-        "degree": 24.0,
-    },
-    {
-        "date": "2025-03-29",
-        "type": "Partial Solar Eclipse",
-        "sign": "Aries",
-        "degree": 9.0,
-    },
-    {
-        "date": "2025-09-07",
-        "type": "Total Lunar Eclipse",
-        "sign": "Pisces",
-        "degree": 15.4,
-    },
-    {
-        "date": "2025-09-21",
-        "type": "Partial Solar Eclipse",
-        "sign": "Virgo",
-        "degree": 29.1,
-    },
-    # 2026 Eclipses
-    {
-        "date": "2026-02-17",
-        "type": "Annular Solar Eclipse",
-        "sign": "Aquarius",
-        "degree": 28.8,
-    },
-    {
-        "date": "2026-03-03",
-        "type": "Total Lunar Eclipse",
-        "sign": "Virgo",
-        "degree": 12.9,
-    },
-    {
-        "date": "2026-08-12",
-        "type": "Total Solar Eclipse",
-        "sign": "Leo",
-        "degree": 20.0,
-    },
-    {
-        "date": "2026-08-28",
-        "type": "Partial Lunar Eclipse",
-        "sign": "Pisces",
-        "degree": 4.9,
-    },
-]
+# Planets slow enough that a sign change colours the year.
+SLOW_PLANETS = ("Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
 
-# Slow planet sign changes 2025-2026 (UTC dates, Swiss Ephemeris), including
-# retrograde returns to the previous sign.
-MAJOR_INGRESSES = [
-    {
-        "date": "2025-03-30",
-        "planet": "Neptune",
-        "sign": "Aries",
-        "impact": "Collective spiritual awakening",
-    },
-    {
-        "date": "2025-05-25",
-        "planet": "Saturn",
-        "sign": "Aries",
-        "impact": "New structures and responsibilities begin",
-    },
-    {
-        "date": "2025-06-09",
-        "planet": "Jupiter",
-        "sign": "Cancer",
-        "impact": "Expansion in home and family matters",
-    },
-    {
-        "date": "2025-07-07",
-        "planet": "Uranus",
-        "sign": "Gemini",
-        "impact": "Revolution in communication and ideas",
-    },
-    {
-        "date": "2025-09-01",
-        "planet": "Saturn",
-        "sign": "Pisces",
-        "impact": "Saturn retrogrades back to finish unfinished Pisces lessons",
-    },
-    {
-        "date": "2025-10-22",
-        "planet": "Neptune",
-        "sign": "Pisces",
-        "impact": "Neptune returns to Pisces for a final review of old dreams",
-    },
-    {
-        "date": "2025-11-08",
-        "planet": "Uranus",
-        "sign": "Taurus",
-        "impact": "Uranus revisits Taurus to settle money and values changes",
-    },
-    {
-        "date": "2026-01-26",
-        "planet": "Neptune",
-        "sign": "Aries",
-        "impact": "Neptune enters Aries for good: new ideals and a fresh sense of purpose",
-    },
-    {
-        "date": "2026-02-14",
-        "planet": "Saturn",
-        "sign": "Aries",
-        "impact": "Saturn settles into Aries themes",
-    },
-    {
-        "date": "2026-04-26",
-        "planet": "Uranus",
-        "sign": "Gemini",
-        "impact": "Uranus returns to Gemini for a seven-year shake-up of how we think and talk",
-    },
-    {
-        "date": "2026-06-30",
-        "planet": "Jupiter",
-        "sign": "Leo",
-        "impact": "Growth through creativity, confidence and visibility",
-    },
-]
+# Hand-written notes for particular sign changes, by (planet, sign, year).
+_INGRESS_NOTES = {
+    ("Neptune", "Aries", 2025): "Collective spiritual awakening",
+    ("Saturn", "Aries", 2025): "New structures and responsibilities begin",
+    ("Jupiter", "Cancer", 2025): "Expansion in home and family matters",
+    ("Uranus", "Gemini", 2025): "Revolution in communication and ideas",
+    (
+        "Saturn",
+        "Pisces",
+        2025,
+    ): "Saturn retrogrades back to finish unfinished Pisces lessons",
+    (
+        "Neptune",
+        "Pisces",
+        2025,
+    ): "Neptune returns to Pisces for a final review of old dreams",
+    (
+        "Uranus",
+        "Taurus",
+        2025,
+    ): "Uranus revisits Taurus to settle money and values changes",
+    (
+        "Neptune",
+        "Aries",
+        2026,
+    ): "Neptune enters Aries for good: new ideals and a fresh sense of purpose",
+    ("Saturn", "Aries", 2026): "Saturn settles into Aries themes",
+    (
+        "Uranus",
+        "Gemini",
+        2026,
+    ): "Uranus returns to Gemini for a seven-year shake-up of how we think and talk",
+    ("Jupiter", "Leo", 2026): "Growth through creativity, confidence and visibility",
+}
+
+# Used for every other sign change.
+_PLANET_FOCUS = {
+    "Jupiter": "Growth and opportunity",
+    "Saturn": "Discipline and responsibility",
+    "Uranus": "Change and invention",
+    "Neptune": "Imagination and ideals",
+    "Pluto": "Deep transformation",
+}
+_SIGN_TOPICS = {
+    "Aries": "courage and fresh starts",
+    "Taurus": "money, comfort and what you value",
+    "Gemini": "ideas, learning and conversation",
+    "Cancer": "home, family and belonging",
+    "Leo": "creativity, confidence and visibility",
+    "Virgo": "work, health and useful skills",
+    "Libra": "partnership, fairness and balance",
+    "Scorpio": "trust, intimacy and shared resources",
+    "Sagittarius": "belief, travel and the bigger picture",
+    "Capricorn": "ambition, structure and long-term goals",
+    "Aquarius": "community, technology and the future",
+    "Pisces": "compassion, rest and the inner life",
+}
+
+
+def _ingress_note(planet: str, sign: str, year: int, retrograde: bool) -> str:
+    note = _INGRESS_NOTES.get((planet, sign, year))
+    if note:
+        return note
+    if retrograde:
+        return f"A return to {_SIGN_TOPICS[sign]} to finish what was left open"
+    return f"{_PLANET_FOCUS[planet]} turns to {_SIGN_TOPICS[sign]}"
+
 
 # Monthly themes based on Sun's sign
 MONTHLY_THEMES = {
@@ -283,12 +228,27 @@ def get_universal_year_number(year: int) -> int:
 
 def get_eclipses_for_year(year: int) -> List[Dict]:
     """Get eclipses for a specific year."""
-    return [e for e in ECLIPSES_2025_2026 if e["date"].startswith(str(year))]
+    return sky_events.eclipses(year)
 
 
 def get_ingresses_for_year(year: int) -> List[Dict]:
     """Get major planetary ingresses for a specific year."""
-    return [i for i in MAJOR_INGRESSES if i["date"].startswith(str(year))]
+    found = []
+    for planet in SLOW_PLANETS:
+        for change in sky_events.sign_changes(
+            planet, date(year, 1, 1), date(year, 12, 31)
+        ):
+            found.append(
+                {
+                    "date": change["date"],
+                    "planet": planet,
+                    "sign": change["sign"],
+                    "impact": _ingress_note(
+                        planet, change["sign"], year, change["retrograde"]
+                    ),
+                }
+            )
+    return sorted(found, key=lambda ingress: ingress["date"])
 
 
 def calculate_eclipse_impact(eclipse: Dict, natal_chart: Dict) -> Optional[Dict]:
@@ -406,10 +366,14 @@ def build_monthly_forecast(
 
     # Get eclipses this month
     month_str = f"{year}-{month:02d}"
-    month_eclipses = [e for e in ECLIPSES_2025_2026 if e["date"].startswith(month_str)]
+    month_eclipses = [
+        e for e in get_eclipses_for_year(year) if e["date"].startswith(month_str)
+    ]
 
     # Get ingresses this month
-    month_ingresses = [i for i in MAJOR_INGRESSES if i["date"].startswith(month_str)]
+    month_ingresses = [
+        i for i in get_ingresses_for_year(year) if i["date"].startswith(month_str)
+    ]
 
     # Calculate personal month number
     personal_month = (personal_year + month) % 9 or 9

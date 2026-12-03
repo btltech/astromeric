@@ -14,151 +14,21 @@ from typing import Any, Dict, List, Optional
 
 from app.interpretation.translations import get_translation
 
-# Venus and Mars sign changes for 2024-2026 (approximate dates)
-# These are major relationship transits — extended through end of 2026
-VENUS_INGRESSES_2024_2025 = VENUS_INGRESSES = [
-    {"date": "2024-01-23", "sign": "Capricorn", "end": "2024-02-16"},
-    {"date": "2024-02-16", "sign": "Aquarius", "end": "2024-03-11"},
-    {"date": "2024-03-11", "sign": "Pisces", "end": "2024-04-05"},
-    {"date": "2024-04-05", "sign": "Aries", "end": "2024-04-29"},
-    {"date": "2024-04-29", "sign": "Taurus", "end": "2024-05-23"},
-    {"date": "2024-05-23", "sign": "Gemini", "end": "2024-06-17"},
-    {"date": "2024-06-17", "sign": "Cancer", "end": "2024-07-11"},
-    {"date": "2024-07-11", "sign": "Leo", "end": "2024-08-05"},
-    {"date": "2024-08-05", "sign": "Virgo", "end": "2024-08-29"},
-    {"date": "2024-08-29", "sign": "Libra", "end": "2024-09-22"},
-    {"date": "2024-09-22", "sign": "Scorpio", "end": "2024-10-17"},
-    {"date": "2024-10-17", "sign": "Sagittarius", "end": "2024-11-11"},
-    {"date": "2024-11-11", "sign": "Capricorn", "end": "2024-12-07"},
-    {"date": "2024-12-07", "sign": "Aquarius", "end": "2025-01-03"},
-    {"date": "2025-01-03", "sign": "Pisces", "end": "2025-02-04"},
-    {"date": "2025-02-04", "sign": "Aries", "end": "2025-03-27"},
-    {"date": "2025-03-27", "sign": "Pisces", "end": "2025-04-30"},  # Retrograde
-    {"date": "2025-04-30", "sign": "Aries", "end": "2025-06-06"},
-    {"date": "2025-06-06", "sign": "Taurus", "end": "2025-07-05"},
-    {"date": "2025-07-05", "sign": "Gemini", "end": "2025-07-30"},
-    {"date": "2025-07-30", "sign": "Cancer", "end": "2025-08-24"},
-    {"date": "2025-08-24", "sign": "Leo", "end": "2025-09-17"},
-    {"date": "2025-09-17", "sign": "Virgo", "end": "2025-10-11"},
-    {"date": "2025-10-11", "sign": "Libra", "end": "2025-11-05"},
-    {"date": "2025-11-05", "sign": "Scorpio", "end": "2025-11-30"},
-    {"date": "2025-11-30", "sign": "Sagittarius", "end": "2025-12-24"},
-    {"date": "2025-12-24", "sign": "Capricorn", "end": "2026-01-18"},
-    # 2026 — Venus direct (no retrograde until late 2026)
-    {"date": "2026-01-18", "sign": "Aquarius", "end": "2026-02-11"},
-    {"date": "2026-02-11", "sign": "Pisces", "end": "2026-03-07"},
-    {"date": "2026-03-07", "sign": "Aries", "end": "2026-04-02"},
-    {"date": "2026-04-02", "sign": "Taurus", "end": "2026-04-28"},
-    {"date": "2026-04-28", "sign": "Gemini", "end": "2026-05-23"},
-    {"date": "2026-05-23", "sign": "Cancer", "end": "2026-06-17"},
-    {"date": "2026-06-17", "sign": "Leo", "end": "2026-07-12"},
-    {"date": "2026-07-12", "sign": "Virgo", "end": "2026-08-07"},
-    {"date": "2026-08-07", "sign": "Libra", "end": "2026-09-01"},
-    {"date": "2026-09-01", "sign": "Scorpio", "end": "2026-09-27"},
-    {"date": "2026-09-27", "sign": "Sagittarius", "end": "2026-10-23"},
-    {"date": "2026-10-23", "sign": "Capricorn", "end": "2026-11-17"},
-    {"date": "2026-11-17", "sign": "Aquarius", "end": "2026-12-12"},
-    {"date": "2026-12-12", "sign": "Pisces", "end": "2027-01-06"},
-]
+from . import sky_events
 
-MARS_INGRESSES_2024_2025 = MARS_INGRESSES = [
-    {"date": "2024-01-04", "sign": "Capricorn", "end": "2024-02-13"},
-    {"date": "2024-02-13", "sign": "Aquarius", "end": "2024-03-22"},
-    {"date": "2024-03-22", "sign": "Pisces", "end": "2024-04-30"},
-    {"date": "2024-04-30", "sign": "Aries", "end": "2024-06-09"},
-    {"date": "2024-06-09", "sign": "Taurus", "end": "2024-07-20"},
-    {"date": "2024-07-20", "sign": "Gemini", "end": "2024-09-04"},
-    {"date": "2024-09-04", "sign": "Cancer", "end": "2024-11-03"},
-    {"date": "2024-11-03", "sign": "Leo", "end": "2025-01-06"},
-    {"date": "2025-01-06", "sign": "Cancer", "end": "2025-04-18"},  # Retrograde
-    {"date": "2025-04-18", "sign": "Leo", "end": "2025-06-17"},
-    {"date": "2025-06-17", "sign": "Virgo", "end": "2025-08-06"},
-    {"date": "2025-08-06", "sign": "Libra", "end": "2025-09-22"},
-    {"date": "2025-09-22", "sign": "Scorpio", "end": "2025-11-04"},
-    {"date": "2025-11-04", "sign": "Sagittarius", "end": "2025-12-15"},
-    {"date": "2025-12-15", "sign": "Capricorn", "end": "2026-01-24"},
-    # 2026
-    {"date": "2026-01-24", "sign": "Aquarius", "end": "2026-03-06"},
-    {"date": "2026-03-06", "sign": "Pisces", "end": "2026-04-18"},
-    {"date": "2026-04-18", "sign": "Aries", "end": "2026-05-31"},
-    {"date": "2026-05-31", "sign": "Taurus", "end": "2026-07-13"},
-    {"date": "2026-07-13", "sign": "Gemini", "end": "2026-08-27"},
-    {"date": "2026-08-27", "sign": "Cancer", "end": "2026-10-11"},
-    {"date": "2026-10-11", "sign": "Leo", "end": "2026-11-25"},
-    {"date": "2026-11-25", "sign": "Virgo", "end": "2027-01-09"},
-]
-
-# Venus retrograde periods (challenging for new relationships)
-VENUS_RETROGRADES = [
-    {"start": "2025-03-01", "end": "2025-04-12", "sign": "Aries/Pisces"},
-    # Next Venus retrograde: Oct 2026 – Nov 2026 in Scorpio/Libra
-    {"start": "2026-10-03", "end": "2026-11-14", "sign": "Scorpio/Libra"},
-]
-
-# Relationship-focused eclipses
-RELATIONSHIP_ECLIPSES = [
-    {
-        "date": "2024-03-25",
-        "type": "Lunar",
-        "sign": "Libra",
-        "impact": "Partnership revelations",
-    },
-    {
-        "date": "2024-10-02",
-        "type": "Solar",
-        "sign": "Libra",
-        "impact": "New relationship beginnings",
-    },
-    {
-        "date": "2025-03-14",
-        "type": "Lunar",
-        "sign": "Virgo",
-        "impact": "Service in relationships",
-    },
-    {
-        "date": "2025-03-29",
-        "type": "Solar",
-        "sign": "Aries",
-        "impact": "Individual identity in partnership",
-    },
-    {
-        "date": "2025-09-07",
-        "type": "Lunar",
-        "sign": "Pisces",
-        "impact": "Spiritual connection",
-    },
-    {
-        "date": "2025-09-21",
-        "type": "Solar",
-        "sign": "Virgo",
-        "impact": "Practical relationship matters",
-    },
-    # 2026 eclipses
-    {
-        "date": "2026-02-17",
-        "type": "Solar",
-        "sign": "Aquarius",
-        "impact": "Innovation in relationships",
-    },
-    {
-        "date": "2026-03-03",
-        "type": "Lunar",
-        "sign": "Virgo",
-        "impact": "Healing and service in love",
-    },
-    {
-        "date": "2026-08-12",
-        "type": "Solar",
-        "sign": "Leo",
-        "impact": "Creative romance and self-expression",
-    },
-    {
-        "date": "2026-08-28",
-        "type": "Lunar",
-        "sign": "Pisces",
-        "impact": "Deep emotional release in partnerships",
-    },
-]
+# Hand-written notes for particular eclipses; others are described from their sign.
+_ECLIPSE_NOTES = {
+    "2024-03-25": "Partnership revelations",
+    "2024-10-02": "New relationship beginnings",
+    "2025-03-14": "Service in relationships",
+    "2025-03-29": "Individual identity in partnership",
+    "2025-09-07": "Spiritual connection",
+    "2025-09-21": "Practical relationship matters",
+    "2026-02-17": "Innovation in relationships",
+    "2026-03-03": "Healing and service in love",
+    "2026-08-12": "Creative romance and self-expression",
+    "2026-08-28": "Deep emotional release in partnerships",
+}
 
 # Sign compatibility for relationship guidance
 SIGN_RELATIONSHIP_THEMES = {
@@ -261,6 +131,11 @@ RELATIONSHIP_HOUSE_PHASES = {
 }
 
 
+def _transit(planet: str, emoji: str, date: datetime) -> Optional[Dict[str, Any]]:
+    period = sky_events.sign_period(planet, date.date())
+    return {**period, "emoji": emoji} if period else None
+
+
 def get_venus_transit(date: datetime) -> Optional[Dict[str, Any]]:
     """
     Get the current Venus transit for a date.
@@ -269,20 +144,9 @@ def get_venus_transit(date: datetime) -> Optional[Dict[str, Any]]:
         date: Date to check
 
     Returns:
-        Dict with Venus sign and dates, or None if not found
+        Dict with Venus sign and dates, or None if it can't be calculated
     """
-    date_str = date.strftime("%Y-%m-%d")
-
-    for ingress in VENUS_INGRESSES_2024_2025:
-        if ingress["date"] <= date_str <= ingress["end"]:
-            return {
-                "sign": ingress["sign"],
-                "start": ingress["date"],
-                "end": ingress["end"],
-                "planet": "Venus",
-                "emoji": "💕",
-            }
-    return None
+    return _transit("Venus", "💕", date)
 
 
 def get_mars_transit(date: datetime) -> Optional[Dict[str, Any]]:
@@ -293,20 +157,9 @@ def get_mars_transit(date: datetime) -> Optional[Dict[str, Any]]:
         date: Date to check
 
     Returns:
-        Dict with Mars sign and dates, or None if not found
+        Dict with Mars sign and dates, or None if it can't be calculated
     """
-    date_str = date.strftime("%Y-%m-%d")
-
-    for ingress in MARS_INGRESSES_2024_2025:
-        if ingress["date"] <= date_str <= ingress["end"]:
-            return {
-                "sign": ingress["sign"],
-                "start": ingress["date"],
-                "end": ingress["end"],
-                "planet": "Mars",
-                "emoji": "🔥",
-            }
-    return None
+    return _transit("Mars", "🔥", date)
 
 
 def is_venus_retrograde(date: datetime, lang: str = "en") -> Dict[str, Any]:
@@ -320,10 +173,8 @@ def is_venus_retrograde(date: datetime, lang: str = "en") -> Dict[str, Any]:
     Returns:
         Dict with retrograde status and details
     """
-    date_str = date.strftime("%Y-%m-%d")
-
-    for retrograde in VENUS_RETROGRADES:
-        if retrograde["start"] <= date_str <= retrograde["end"]:
+    for retrograde in sky_events.retrograde_periods("Venus", date.date(), date.date()):
+        if retrograde["start"] <= date.strftime("%Y-%m-%d") <= retrograde["end"]:
             datetime.strptime(retrograde["start"], "%Y-%m-%d")
             end_dt = datetime.strptime(retrograde["end"], "%Y-%m-%d")
             # Strip timezone to compare against naive parsed dates
@@ -381,7 +232,7 @@ def get_upcoming_relationship_dates(
     end_str = end_date.strftime("%Y-%m-%d")
 
     # Add Venus ingresses
-    for ingress in VENUS_INGRESSES_2024_2025:
+    for ingress in sky_events.sign_changes("Venus", start_date.date(), end_date.date()):
         if start_str <= ingress["date"] <= end_str:
             is_personal = sun_sign and ingress["sign"] == sun_sign
 
@@ -428,7 +279,7 @@ def get_upcoming_relationship_dates(
             )
 
     # Add Mars ingresses
-    for ingress in MARS_INGRESSES_2024_2025:
+    for ingress in sky_events.sign_changes("Mars", start_date.date(), end_date.date()):
         if start_str <= ingress["date"] <= end_str:
             title_trans = get_translation(lang, "mars_ingress_title")
             title = (
@@ -458,7 +309,9 @@ def get_upcoming_relationship_dates(
             )
 
     # Add Venus retrogrades
-    for retrograde in VENUS_RETROGRADES:
+    for retrograde in sky_events.retrograde_periods(
+        "Venus", start_date.date(), end_date.date()
+    ):
         if start_str <= retrograde["start"] <= end_str:
             title_trans = get_translation(lang, "venus_retro_start_title")
             title = title_trans[0] if title_trans else "Venus Retrograde Begins"
@@ -506,14 +359,25 @@ def get_upcoming_relationship_dates(
                 }
             )
 
-    # Add relationship eclipses
-    for eclipse in RELATIONSHIP_ECLIPSES:
+    # Add eclipses
+    eclipses = [
+        e
+        for year in range(start_date.year, end_date.year + 1)
+        for e in sky_events.eclipses(year)
+    ]
+    for eclipse in eclipses:
         if start_str <= eclipse["date"] <= end_str:
+            luminary = "Solar" if "Solar" in eclipse["type"] else "Lunar"
+            needs = SIGN_RELATIONSHIP_THEMES[eclipse["sign"]]["needs"]
+            note = _ECLIPSE_NOTES.get(
+                eclipse["date"], f"A turning point around {needs.lower()}"
+            )
+
             title_trans = get_translation(lang, "eclipse_title")
             title = (
-                title_trans[0].format(type=eclipse["type"], sign=eclipse["sign"])
+                title_trans[0].format(type=luminary, sign=eclipse["sign"])
                 if title_trans
-                else f"{eclipse['type']} Eclipse in {eclipse['sign']}"
+                else f"{luminary} Eclipse in {eclipse['sign']}"
             )
 
             desc_trans = get_translation(lang, "eclipse_desc")
@@ -521,16 +385,15 @@ def get_upcoming_relationship_dates(
                 desc_trans[0] if desc_trans else "Major relationship shifts possible."
             )
 
-            # Eclipse impact is hardcoded in RELATIONSHIP_ECLIPSES, might need separate translation keys for each eclipse impact
-            # For now, we'll keep the impact string but append the localized suffix
-            description = f"{eclipse['impact']}. {desc_suffix}"
+            # The notes are English only; the suffix is localized.
+            description = f"{note}. {desc_suffix}"
 
             events.append(
                 {
                     "date": eclipse["date"],
                     "type": "eclipse",
                     "title": title,
-                    "emoji": "🌑" if eclipse["type"] == "Solar" else "🌕",
+                    "emoji": "🌑" if luminary == "Solar" else "🌕",
                     "impact": "transformative",
                     "is_personal": sun_sign and eclipse["sign"] == sun_sign,
                     "description": description,

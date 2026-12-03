@@ -2,15 +2,12 @@
 Tests for Relationship Timeline Engine and API Endpoints.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pytest
 
 from backend.app.engine.relationship_timeline import (
-    MARS_INGRESSES_2024_2025,
     SIGN_RELATIONSHIP_THEMES,
-    VENUS_INGRESSES_2024_2025,
-    VENUS_RETROGRADES,
     analyze_relationship_timing,
     build_relationship_timeline,
     get_best_relationship_days,
@@ -49,16 +46,12 @@ class TestVenusTransit:
         assert "start" in transit
         assert "end" in transit
 
-    def test_venus_outside_known_range(self):
-        """Test Venus transit outside data range."""
-        last_known_end = max(
-            datetime.fromisoformat(ingress["end"])
-            for ingress in VENUS_INGRESSES_2024_2025
-        )
-        date = last_known_end + timedelta(days=1)
-        transit = get_venus_transit(date)
+    def test_venus_transit_far_ahead(self):
+        """Dates are calculated, so there is no year where they run out."""
+        transit = get_venus_transit(datetime(2041, 6, 1))
 
-        assert transit is None
+        assert transit is not None
+        assert transit["start"] <= "2041-06-01" <= transit["end"]
 
 
 class TestMarsTransit:
@@ -396,26 +389,12 @@ class TestGetRelationshipPhases:
 class TestConstants:
     """Tests for module constants."""
 
-    def test_venus_ingresses_have_required_fields(self):
-        """Test Venus ingresses data structure."""
-        for ingress in VENUS_INGRESSES_2024_2025:
-            assert "date" in ingress
-            assert "sign" in ingress
-            assert "end" in ingress
+    def test_eclipse_events_are_listed_beyond_2026(self):
+        events = get_upcoming_relationship_dates(datetime(2027, 1, 20), 60)
+        eclipses = [e for e in events if e["type"] == "eclipse"]
 
-    def test_mars_ingresses_have_required_fields(self):
-        """Test Mars ingresses data structure."""
-        for ingress in MARS_INGRESSES_2024_2025:
-            assert "date" in ingress
-            assert "sign" in ingress
-            assert "end" in ingress
-
-    def test_venus_retrogrades_structure(self):
-        """Test Venus retrogrades data structure."""
-        for retrograde in VENUS_RETROGRADES:
-            assert "start" in retrograde
-            assert "end" in retrograde
-            assert "sign" in retrograde
+        assert [e["date"] for e in eclipses] == ["2027-02-06", "2027-02-20"]
+        assert all(e["title"] and e["description"] for e in eclipses)
 
     def test_sign_themes_for_all_signs(self):
         """Test all zodiac signs have relationship themes."""

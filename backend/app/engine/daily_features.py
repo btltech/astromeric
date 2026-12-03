@@ -14,6 +14,8 @@ from typing import Dict, List, Optional
 
 from app.interpretation.translations import get_translation
 
+from . import sky_events
+
 
 def _stable_seed(*parts: object) -> int:
     """Return a cross-process deterministic integer seed from the provided parts."""
@@ -1091,26 +1093,16 @@ def _calculate_mood_forecast(
 
 # ========== RETROGRADE ALERTS ==========
 
-# Approximate Mercury retrograde dates for 2024-2026
-MERCURY_RETROGRADES = [
-    ("2024-04-01", "2024-04-25"),
-    ("2024-08-04", "2024-08-28"),
-    ("2024-11-25", "2024-12-15"),
-    ("2025-03-15", "2025-04-07"),
-    ("2025-07-18", "2025-08-11"),
-    ("2025-11-09", "2025-11-29"),
-    ("2026-02-26", "2026-03-20"),
-    ("2026-06-29", "2026-07-23"),
-    ("2026-10-24", "2026-11-13"),
-]
-
 
 def check_retrograde_alerts(reference_date: date, lang: str = "en") -> List[Dict]:
     """Check for active retrogrades and return alerts."""
     alerts = []
     date_str = reference_date.isoformat()
 
-    for start, end in MERCURY_RETROGRADES:
+    for period in sky_events.retrograde_periods(
+        "Mercury", reference_date, reference_date
+    ):
+        start, end = period["start"], period["end"]
         if start <= date_str <= end:
             days_in = (reference_date - date.fromisoformat(start)).days
             days_left = (date.fromisoformat(end) - reference_date).days
