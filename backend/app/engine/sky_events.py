@@ -210,7 +210,10 @@ def _eclipses(year: int) -> Tuple[Tuple[str, str, str, str, float], ...]:
     for luminary, search, kind, body in searches:
         jd = _julian(date(year, 1, 1))
         while True:
-            flags, times = search(jd, swe.FLG_SWIEPH, 0, False)
+            # Only the date is passed: the order of the other arguments differs
+            # between pyswisseph releases. The defaults search forwards for any
+            # kind of eclipse.
+            flags, times = search(jd)
             greatest = times[0]
             if _date(greatest).year != year:
                 break
