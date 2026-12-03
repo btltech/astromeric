@@ -214,6 +214,8 @@ def _eclipses(year: int) -> Tuple[Tuple[str, str, str, str, float], ...]:
             # between pyswisseph releases. The defaults search forwards for any
             # kind of eclipse.
             flags, times = search(jd)
+            if isinstance(flags, tuple):  # 2.8.0.post1 wraps them, e.g. (9,)
+                flags = flags[0]
             greatest = times[0]
             if _date(greatest).year != year:
                 break
