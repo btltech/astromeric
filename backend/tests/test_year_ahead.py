@@ -6,8 +6,6 @@ Tests for the Year-Ahead Forecast module.
 
 import pytest
 from app.engine.year_ahead import (
-    ECLIPSES_2025_2026,
-    MAJOR_INGRESSES,
     build_monthly_forecast,
     build_year_ahead_forecast,
     calculate_eclipse_impact,
@@ -143,9 +141,30 @@ class TestEclipseData:
         for e in eclipses:
             assert e["date"].startswith("2026")
 
+    def test_calculation_matches_the_previously_checked_dates(self):
+        """The 2025-2026 values that used to be typed into the module."""
+        found = [
+            (e["date"], e["type"], e["sign"], e["degree"])
+            for year in (2025, 2026)
+            for e in get_eclipses_for_year(year)
+        ]
+        expected = [
+            ("2025-03-14", "Total Lunar Eclipse", "Virgo", 24.0),
+            ("2025-03-29", "Partial Solar Eclipse", "Aries", 9.0),
+            ("2025-09-07", "Total Lunar Eclipse", "Pisces", 15.4),
+            ("2025-09-21", "Partial Solar Eclipse", "Virgo", 29.1),
+            ("2026-02-17", "Annular Solar Eclipse", "Aquarius", 28.8),
+            ("2026-03-03", "Total Lunar Eclipse", "Virgo", 12.9),
+            ("2026-08-12", "Total Solar Eclipse", "Leo", 20.0),
+            ("2026-08-28", "Partial Lunar Eclipse", "Pisces", 4.9),
+        ]
+        assert [f[:3] for f in found] == [e[:3] for e in expected]
+        for got, want in zip(found, expected):
+            assert got[3] == pytest.approx(want[3], abs=0.15), got
+
     def test_eclipse_structure(self):
         """Eclipses should have required fields."""
-        for eclipse in ECLIPSES_2025_2026:
+        for eclipse in get_eclipses_for_year(2029):
             assert "date" in eclipse
             assert "type" in eclipse
             assert "sign" in eclipse
@@ -197,9 +216,29 @@ class TestIngresses:
         for i in ingresses:
             assert i["date"].startswith("2025")
 
+    def test_ingresses_match_the_previously_checked_dates(self):
+        found = [
+            (i["date"], i["planet"], i["sign"])
+            for year in (2025, 2026)
+            for i in get_ingresses_for_year(year)
+        ]
+        assert found == [
+            ("2025-03-30", "Neptune", "Aries"),
+            ("2025-05-25", "Saturn", "Aries"),
+            ("2025-06-09", "Jupiter", "Cancer"),
+            ("2025-07-07", "Uranus", "Gemini"),
+            ("2025-09-01", "Saturn", "Pisces"),
+            ("2025-10-22", "Neptune", "Pisces"),
+            ("2025-11-08", "Uranus", "Taurus"),
+            ("2026-01-26", "Neptune", "Aries"),
+            ("2026-02-14", "Saturn", "Aries"),
+            ("2026-04-26", "Uranus", "Gemini"),
+            ("2026-06-30", "Jupiter", "Leo"),
+        ]
+
     def test_ingress_structure(self):
         """Ingresses should have required fields."""
-        for ingress in MAJOR_INGRESSES:
+        for ingress in get_ingresses_for_year(2029):
             assert "date" in ingress
             assert "planet" in ingress
             assert "sign" in ingress

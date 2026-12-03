@@ -176,6 +176,7 @@ async def get_daily_do_dont(
             calculate_personal_month,
             calculate_personal_year,
         )
+        from ..engine.sky_events import is_retrograde
 
         now, profile_now = _resolve_profile_now(profile)
         dob = profile.date_of_birth
@@ -210,18 +211,8 @@ async def get_daily_do_dont(
         pd = calculate_personal_day(pm, profile_now.day)
 
         # Retrograde checks
-        mercury_rx = False
-        venus_rx = False
-        try:
-            import swisseph as swe
-
-            jd = swe.julday(now.year, now.month, now.day, now.hour + now.minute / 60.0)
-            merc_res, _ = swe.calc_ut(jd, swe.MERCURY, 2)
-            mercury_rx = merc_res[3] < 0
-            venus_res, _ = swe.calc_ut(jd, swe.VENUS, 2)
-            venus_rx = venus_res[3] < 0
-        except Exception:
-            pass
+        mercury_rx = is_retrograde("Mercury", now)
+        venus_rx = is_retrograde("Venus", now)
 
         result = build_do_dont(
             natal_chart=natal_chart,
