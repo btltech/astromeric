@@ -13285,3 +13285,8 @@ button.vibe-day-card {
   gap: 0.5rem;
   justify-content: space-between;
 }
+
+/* Room for the "Today" tag, which sits above its card. */
+.vibe-timeline {
+  padding-top: 10px;
+}

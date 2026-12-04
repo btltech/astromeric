@@ -147,6 +147,7 @@ describe('home page daily brief', () => {
     expect(screen.getByRole('heading', { name: 'Add your birth place' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Aries Sun in focus' })).toBeTruthy();
     expect(forecast).not.toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: /full reading/ })).toBeNull();
   });
 
   it('can try again when the reading fails', async () => {

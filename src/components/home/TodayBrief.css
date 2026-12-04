@@ -1,31 +1,32 @@
-.today {
+.today-brief {
   display: grid;
   gap: 1rem;
-  width: min(820px, calc(100vw - 32px));
+  width: 100%;
+  max-width: 820px;
   margin: 0 auto;
   padding: 24px 0 84px;
   color: var(--text);
 }
 
-.today h1,
-.today h2,
-.today p {
+.today-brief h1,
+.today-brief h2,
+.today-brief p {
   margin: 0;
 }
 
-.today__header {
+.today-brief__header {
   display: grid;
   gap: 0.35rem;
 }
 
-.today__header h1 {
+.today-brief__header h1 {
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 4vw, 2.4rem);
   color: #f7fbff;
 }
 
-.today__date,
-.today__eyebrow {
+.today-brief__date,
+.today-brief__eyebrow {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -33,11 +34,11 @@
   color: rgba(255, 201, 138, 0.92);
 }
 
-.today a {
+.today-brief a {
   color: #7fd6ff;
 }
 
-.today__card {
+.today-brief__card {
   display: grid;
   gap: 0.65rem;
   padding: 1.35rem;
@@ -47,12 +48,12 @@
   line-height: 1.55;
 }
 
-.today__snapshot h2 {
+.today-brief__snapshot h2 {
   font-size: clamp(1.25rem, 3vw, 1.6rem);
   line-height: 1.3;
 }
 
-.today__chips {
+.today-brief__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -61,19 +62,19 @@
   list-style: none;
 }
 
-.today__chips li {
+.today-brief__chips li {
   padding: 0.25rem 0.75rem;
   border: 1px solid rgba(65, 200, 255, 0.35);
   border-radius: 999px;
   font-size: 0.82rem;
 }
 
-.today__note {
+.today-brief__note {
   font-size: 0.88rem;
   opacity: 0.8;
 }
 
-.today__note button {
+.today-brief__note button {
   padding: 0;
   font: inherit;
   color: #7fd6ff;
@@ -83,51 +84,51 @@
   cursor: pointer;
 }
 
-.today__move {
+.today-brief__move {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
 }
 
-.today__move > div {
+.today-brief__move > div {
   display: grid;
   gap: 0.35rem;
   flex: 1 1 18rem;
 }
 
-.today__move h2 {
+.today-brief__move h2 {
   font-size: 1.15rem;
 }
 
 /* The primary button keeps its own text colour. */
-.today a.home-button--primary {
+.today-brief a.home-button--primary {
   color: #04121c;
 }
 
-.today__tiles {
+.today-brief__tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
 }
 
-.today a.today__tile {
+.today-brief a.today-brief__tile {
   align-content: start;
   color: var(--text);
   text-decoration: none;
 }
 
-.today__tile strong {
+.today-brief__tile strong {
   font-size: 1.35rem;
 }
 
-.today__actions {
+.today-brief__actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
 }
 
-.today__actions a {
+.today-brief__actions a {
   padding: 0.9rem 0.5rem;
   text-align: center;
   text-decoration: none;
@@ -136,34 +137,34 @@
   border-radius: 16px;
 }
 
-.today__scrub summary {
+.today-brief__scrub summary {
   cursor: pointer;
 }
 
-.today__scrub summary span {
+.today-brief__scrub summary span {
   display: block;
   font-size: 0.88rem;
   opacity: 0.8;
 }
 
-.today__scrub[open] summary {
+.today-brief__scrub[open] summary {
   margin-bottom: 0.5rem;
 }
 
-.today__scrub label {
+.today-brief__scrub label {
   display: grid;
   gap: 0.35rem;
 }
 
-.today__scrub input {
+.today-brief__scrub input {
   width: 100%;
 }
 
-.today__preview {
+.today-brief__preview {
   display: grid;
   gap: 0.35rem;
 }
 
-.today__preview--loading {
+.today-brief__preview--loading {
   opacity: 0.55;
 }

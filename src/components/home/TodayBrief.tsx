@@ -72,43 +72,45 @@ export function TodayBrief({ profile }: { profile: SavedProfile }) {
   const scrubbedReady = offset === shownOffset && !loading;
 
   return (
-    <div className="today">
-      <header className="today__header">
-        <p className="today__date">{longDate(date)}</p>
+    <div className="today-brief">
+      <div className="today-brief__header">
+        <p className="today-brief__date">{longDate(date)}</p>
         <h1>Your Cosmic Blueprint</h1>
-        <p className="today__who">
+        <p className="today-brief__who">
           {profile.name} · <Link to="/profile">change profile</Link>
         </p>
-      </header>
+      </div>
 
-      <section className="today__card today__snapshot" aria-label="Today's snapshot">
-        <p className="today__eyebrow">Sun in {sign}</p>
+      <section className="today-brief__card today-brief__snapshot" aria-label="Today's snapshot">
+        <p className="today-brief__eyebrow">Sun in {sign}</p>
         <h2 aria-live="polite">{headline}</h2>
         <p>{cycleGuidance(cycles)}</p>
-        <ul className="today__chips">
+        <ul className="today-brief__chips">
           {chips.map((chip) => (
             <li key={chip}>{chip}</li>
           ))}
         </ul>
         {reading?.birth_time_assumed && (
-          <p className="today__note">Estimated: this profile has no birth time.</p>
+          <p className="today-brief__note">Estimated: this profile has no birth time.</p>
         )}
         {brief?.readingFailed && (
-          <p className="today__note" role="alert">
+          <p className="today-brief__note" role="alert">
             Today&apos;s reading is unavailable right now.{' '}
             <button type="button" onClick={() => setAttempt((n) => n + 1)}>
               Try again
             </button>
           </p>
         )}
-        <Link className="today__link" to="/reading">
-          Open the full reading →
-        </Link>
+        {payload.location && (
+          <Link className="today-brief__link" to="/reading">
+            Open the full reading →
+          </Link>
+        )}
       </section>
 
-      <section className="today__card today__move" aria-label="Next move">
+      <section className="today-brief__card today-brief__move" aria-label="Next move">
         <div>
-          <p className="today__eyebrow">{move.label}</p>
+          <p className="today-brief__eyebrow">{move.label}</p>
           <h2>{move.title}</h2>
           <p>{move.subtitle}</p>
         </div>
@@ -117,14 +119,14 @@ export function TodayBrief({ profile }: { profile: SavedProfile }) {
         </Link>
       </section>
 
-      <div className="today__tiles">
-        <Link className="today__card today__tile" to="/numerology">
-          <span className="today__eyebrow">Personal day</span>
+      <div className="today-brief__tiles">
+        <Link className="today-brief__card today-brief__tile" to="/numerology">
+          <span className="today-brief__eyebrow">Personal day</span>
           <strong>{cycles.day}</strong>
           <span>{personalDayText(cycles.day)}</span>
         </Link>
-        <Link className="today__card today__tile" to="/tools">
-          <span className="today__eyebrow">Moon now</span>
+        <Link className="today-brief__card today-brief__tile" to="/tools">
+          <span className="today-brief__eyebrow">Moon now</span>
           <strong>{moon ? `${moon.emoji} ${moon.phase_name}` : '—'}</strong>
           <span>
             {moon ? describeMoon(moon) : moonFailed ? 'Moon data is unavailable.' : 'Loading…'}
@@ -132,7 +134,7 @@ export function TodayBrief({ profile }: { profile: SavedProfile }) {
         </Link>
       </div>
 
-      <nav className="today__actions" aria-label="Quick actions">
+      <nav className="today-brief__actions" aria-label="Quick actions">
         <Link to="/charts">Birth chart</Link>
         <Link to="/tools">Timing advisor</Link>
         <Link to="/journal">Journal</Link>
@@ -140,7 +142,7 @@ export function TodayBrief({ profile }: { profile: SavedProfile }) {
 
       <WeeklyVibe profile={payload} />
 
-      <details className="today__card today__scrub">
+      <details className="today-brief__card today-brief__scrub">
         <summary>
           <strong>Advanced timing</strong>
           <span>See how the days around today shift before you act.</span>
@@ -157,12 +159,14 @@ export function TodayBrief({ profile }: { profile: SavedProfile }) {
             onChange={(event) => setOffset(Number(event.target.value))}
           />
         </label>
-        <div className={`today__preview${scrubbedReady ? '' : ' today__preview--loading'}`}>
-          <p className="today__eyebrow">
+        <div
+          className={`today-brief__preview${scrubbedReady ? '' : ' today-brief__preview--loading'}`}
+        >
+          <p className="today-brief__eyebrow">
             {longDate(scrubbedDate)} · Personal day {scrubbedCycles.day}
           </p>
           <p>{scrubbedReady ? headline : 'Loading that day…'}</p>
-          <p className="today__note">{personalDayText(scrubbedCycles.day)}</p>
+          <p className="today-brief__note">{personalDayText(scrubbedCycles.day)}</p>
         </div>
         {offset !== 0 && (
           <button type="button" className="btn-secondary" onClick={() => setOffset(0)}>
