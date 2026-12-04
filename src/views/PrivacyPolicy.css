@@ -317,3 +317,40 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* Help topics on the Support page */
+.help-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.help-search label {
+  font-weight: 600;
+}
+
+.help-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+
+.help-entry {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.3);
+  padding: 0.75rem 0;
+}
+
+.help-entry summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.help-entry p {
+  margin: 0.75rem 0 0;
+}

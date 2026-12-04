@@ -44,9 +44,9 @@ export function CosmicToolsView() {
     : 'Location missing';
   const planningNote = selectedProfile
     ? selectedProfile.place_of_birth && selectedProfile.time_of_birth
-      ? 'Timing windows can lean on both birth time and location, so the planning lane is running with the strongest profile context available on the web right now.'
-      : 'The planning lane is live, but it will sharpen further once this profile has both birth place and birth time.'
-    : 'Guest mode still works for quick pulls, but the timing lane becomes materially stronger once a profile is active.';
+      ? 'Timing windows are using both your birth time and your birthplace.'
+      : 'Timing windows will be sharper once this profile has both a birthplace and a birth time.'
+    : 'You can use these without a profile. Timing windows are sharper once a profile is active.';
 
   return (
     <div className="product-desk cosmic-tools-view">
@@ -125,10 +125,7 @@ export function CosmicToolsView() {
         <article id="daily-tools" className="product-desk__panel product-desk__panel--full">
           <span className="product-desk__eyebrow">Daily tools</span>
           <h2>Symbolic, fast, and easy to revisit.</h2>
-          <p>
-            This lane groups the tools that should feel habit-forming on web: lunar pulse, daily
-            signals, and tarot reflection. The Oracle is in the app.
-          </p>
+          <p>The Moon phase, your daily snapshot and a tarot draw. The Oracle is in the app.</p>
         </article>
 
         <article className="product-desk__panel">

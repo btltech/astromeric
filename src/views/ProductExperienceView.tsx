@@ -771,7 +771,7 @@ export function ProductExperienceView() {
 
               {hasPrimarySelectorOptions ? (
                 <label className="experience-profile-selector">
-                  <span className="experience-profile-selector__label">Drive route with</span>
+                  <span className="experience-profile-selector__label">Active profile</span>
                   <select
                     value={primarySelectorValue}
                     onChange={(event) => handlePrimaryProfileChange(event.target.value)}
@@ -788,7 +788,7 @@ export function ProductExperienceView() {
                 </label>
               ) : (
                 <div className="experience-profile-selector experience-profile-selector--empty">
-                  <span className="experience-profile-selector__label">Drive route with</span>
+                  <span className="experience-profile-selector__label">Active profile</span>
                   <div className="experience-profile-selector__empty-state">
                     <span>{primaryPrompt}</span>
                     <Link to="/reading?compose=1" className="experience-inline-link">
@@ -924,7 +924,7 @@ export function ProductExperienceView() {
 
             <article className="experience-card">
               <div className="experience-card__header">
-                <span>Chart benchmark</span>
+                <span>Chart accuracy</span>
                 <strong>Big Three + trust cues</strong>
               </div>
 
@@ -977,11 +977,8 @@ export function ProductExperienceView() {
         <section id="numerology-desk" className="experience-section">
           <div className="experience-section__heading">
             <span className="experience-label">Numerology desk</span>
-            <h2>The numerology page can feel premium, structured, and genuinely useful.</h2>
-            <p>
-              The live numerology feed now decides the numbers, timing, and long-range arc on this
-              route.
-            </p>
+            <h2>Your numbers and their timing.</h2>
+            <p>Core numbers, current timing cycles and the longer arc for the active profile.</p>
           </div>
 
           <article className="experience-card experience-card--playbook">
@@ -1166,10 +1163,7 @@ export function ProductExperienceView() {
                   <strong>
                     {loading ? 'Loading purpose brief...' : 'Purpose brief unavailable'}
                   </strong>
-                  <p>
-                    The iOS benchmark leads with synthesis and life purpose, so that summary card
-                    will render here once the live numerology response arrives.
-                  </p>
+                  <p>Your life purpose summary appears here once your numbers have loaded.</p>
                 </div>
               )}
             </article>
@@ -1179,13 +1173,8 @@ export function ProductExperienceView() {
         <section id="compatibility-board" className="experience-section">
           <div className="experience-section__heading">
             <span className="experience-label">Compatibility board</span>
-            <h2>
-              The compatibility page becomes editorial, comparative, and much easier to trust.
-            </h2>
-            <p>
-              This board is now calculated from the active profile and the current comparison
-              partner instead of a canned match score.
-            </p>
+            <h2>See how two charts and numbers compare.</h2>
+            <p>Calculated from the active profile and the person you compare it with.</p>
           </div>
 
           <article className="experience-card experience-card--playbook">
