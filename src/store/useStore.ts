@@ -50,6 +50,7 @@ interface AppState {
   setSelectedProfileId: (id: number | null) => void;
   addProfile: (profile: SavedProfile) => void;
   updateProfile: (id: number, changes: Partial<SavedProfile>) => void;
+  removeProfile: (id: number) => void;
 
   // Session profile (never saved to backend, kept only for the current browser session)
   sessionProfile: SavedProfile | null;
@@ -130,6 +131,13 @@ export const useStore = create<AppState>()(
       updateProfile: (id, changes) =>
         set((state) => ({
           profiles: state.profiles.map((p) => (p.id === id ? { ...p, ...changes } : p)),
+        })),
+
+      removeProfile: (id) =>
+        set((state) => ({
+          profiles: state.profiles.filter((p) => p.id !== id),
+          selectedProfileId: state.selectedProfileId === id ? null : state.selectedProfileId,
+          compareProfileId: state.compareProfileId === id ? null : state.compareProfileId,
         })),
 
       // Session profile (browser-session only)

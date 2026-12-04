@@ -5,7 +5,7 @@ import { DocumentMeta } from '../components/DocumentMeta';
 import { getRouteMeta } from '../seo/routeMeta';
 import { useActiveProfile } from '../hooks';
 import type { YearAheadForecast, YearAheadMonthlyForecast } from '../types';
-import { toProfilePayload } from '../utils/profilePayload';
+import { PREVIEW_PROFILE, toProfilePayload } from '../utils/profilePayload';
 import './ProductDesk.css';
 import './YearAheadView.css';
 
@@ -83,7 +83,10 @@ export function YearAheadView() {
   const [forecast, setForecast] = useState<YearAheadForecast | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [year] = useState(() => new Date().getFullYear());
+  const [thisYear] = useState(() => new Date().getFullYear());
+  const [year, setYear] = useState(thisYear);
+  const [attempt, setAttempt] = useState(0);
+  const yearOptions = [-2, -1, 0, 1, 2].map((offset) => thisYear + offset);
 
   const requestProfile = useMemo(() => toProfilePayload(activeProfile), [activeProfile]);
 
@@ -93,6 +96,8 @@ export function YearAheadView() {
     async function load() {
       setLoading(true);
       setError(null);
+      // Never leave one year's forecast showing under another year's heading.
+      setForecast(null);
       try {
         const result = await fetchYearAhead(requestProfile, year);
         if (!cancelled) setForecast(result);
@@ -108,7 +113,7 @@ export function YearAheadView() {
     return () => {
       cancelled = true;
     };
-  }, [requestProfile, year]);
+  }, [requestProfile, year, attempt]);
 
   const isPreview = !hasActiveProfile;
 
@@ -132,6 +137,23 @@ export function YearAheadView() {
             )}
           </div>
           <h1 className="product-desk__title">Year Ahead {year}</h1>
+          <label className="ya-year-picker">
+            <span>Year</span>
+            <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
+              {yearOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+          {isPreview && (
+            <p className="ya-sample-note" role="note">
+              <strong>Sample only.</strong> This forecast is for a made-up person,{' '}
+              {PREVIEW_PROFILE.name}, born {PREVIEW_PROFILE.date_of_birth}. Add your profile to see
+              your own personal year, solar return and months.
+            </p>
+          )}
           {activeProfile && (
             <p className="product-desk__subtitle">
               {activeProfile.name} · {activeProfileSourceLabel}
@@ -149,7 +171,7 @@ export function YearAheadView() {
         {error && !loading && (
           <div className="product-desk__error">
             <p>{error}</p>
-            <button className="btn btn-secondary" onClick={() => window.location.reload()}>
+            <button className="btn btn-secondary" onClick={() => setAttempt((n) => n + 1)}>
               Retry
             </button>
           </div>

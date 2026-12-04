@@ -2,13 +2,42 @@ import routeMetaJson from '../src/seo/routeMeta.json';
 
 const routeMeta = routeMetaJson as Record<string, { title: string; description: string }>;
 
-export const onRequest = async (context: { next: () => Promise<Response>; request: Request }) => {
-  const response = await context.next();
+const SPA_ROUTES = new Set([
+  '/',
+  '/reading',
+  '/journal',
+  '/charts',
+  '/numerology',
+  '/tools',
+  '/year-ahead',
+  '/relationships',
+  '/learn',
+  '/profile',
+  '/support',
+  '/privacy-policy',
+  '/terms',
+  '/cookie-policy',
+]);
 
-  // Only intercept HTML requests, ignore XML/JS/CSS/Images/Sitemaps
+export const onRequest = async (context: {
+  next: () => Promise<Response>;
+  request: Request;
+  env: { ASSETS: { fetch: (input: RequestInfo | URL) => Promise<Response> } };
+}) => {
   const url = new URL(context.request.url);
   const pathname = url.pathname;
+  const normalized = pathname.replace(/\/+$/, '') || '/';
 
+  let response = await context.next();
+
+  if (response.status === 404) {
+    if (!SPA_ROUTES.has(normalized)) {
+      return response;
+    }
+    response = await context.env.ASSETS.fetch(new URL('/index.html', url.origin));
+  }
+
+  // Only intercept HTML requests, ignore XML/JS/CSS/Images/Sitemaps
   if (
     pathname.endsWith('.xml') ||
     pathname.endsWith('.txt') ||

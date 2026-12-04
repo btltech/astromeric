@@ -334,3 +334,56 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+/* Editing and deleting profiles */
+.profile-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.profile-row__summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.profile-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.profile-edit label,
+.profile-edit__place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-edit label input {
+  padding: 0.7rem 0.9rem;
+  font: inherit;
+  color: #f3f8fd;
+  background: #1a1a2e;
+  border: 1px solid #3d3d5c;
+  border-radius: 8px;
+  color-scheme: dark;
+}
+
+.profile-edit__place p {
+  margin: 0;
+}
+
+.profile-row .profile-actions button,
+.profile-edit__place > button {
+  width: auto;
+  margin: 0;
+  align-self: flex-start;
+}
