@@ -366,13 +366,15 @@ function toFlatProfilePayload(profile: ProfilePayload) {
 
 export async function fetchForecast(
   profile: ProfilePayload,
-  scope: 'daily' | 'weekly' | 'monthly' = 'daily'
+  scope: 'daily' | 'weekly' | 'monthly' = 'daily',
+  date?: string
 ): Promise<ForecastResponse> {
   const response = await apiFetch<ApiResponse<ForecastResponse>>(`/v2/forecasts/${scope}`, {
     method: 'POST',
     body: JSON.stringify({
       profile: toFlatProfilePayload(profile),
       scope,
+      date,
     }),
   });
   if (response.status === 'success' && response.data) {
@@ -553,14 +555,15 @@ export interface DailyFeaturesResponse {
   life_path: number;
 }
 
-export async function fetchDailyFeatures(profile: ProfilePayload) {
+export async function fetchDailyFeatures(profile: ProfilePayload, date?: string) {
   // The server wraps every reply in {status, data}; the full feature set sits
   // under data.features next to the short summary the app reads.
   const response = await apiFetch<ApiResponse<{ features?: DailyFeaturesResponse }>>(
     '/v2/daily/reading',
     {
       method: 'POST',
-      body: JSON.stringify(profile), // Send flat, not {profile: ...}
+      // This route takes the profile itself, with the place at the top level.
+      body: JSON.stringify({ ...toFlatProfilePayload(profile), date }),
     }
   );
   if (!response.data?.features) throw new Error('Daily features missing from response');
@@ -1222,6 +1225,10 @@ export interface ForecastDay {
   vibe: string;
   icon: string;
   recommendation: string;
+  overview?: string | null;
+  embrace?: string[] | null;
+  avoid?: string[] | null;
+  best_time?: string | null;
 }
 
 export interface WeeklyForecastResponse {

@@ -4,27 +4,16 @@ import { getRouteMeta } from '../seo/routeMeta';
 import { CTASection } from '../components/home/CTASection';
 import { FeatureCard } from '../components/home/FeatureCard';
 import { HeroSection } from '../components/home/HeroSection';
-import { type InsightPreview } from '../components/home/InsightPreviewCard';
+import { MoonNowCard } from '../components/home/MoonNowCard';
+import { TodayBrief } from '../components/home/TodayBrief';
+import { useActiveProfile } from '../hooks';
 import './HomeSupportView.css';
-
-const heroInsight: InsightPreview = {
-  label: "Today's signal",
-  headline: 'Calm focus with one strong window for decisions and outreach.',
-  score: '82',
-  scoreLabel: 'Strong',
-  mood: 'Clear and steady',
-  bestTime: '8:40 AM \u2013 10:10 AM',
-  nextAction: 'Start with the conversation or decision you have been delaying.',
-  chartInfluence: 'Moon focus',
-  numerologyCycle: 'Year 6',
-};
 
 const productFeatures = [
   {
     eyebrow: 'Daily insight',
     title: 'A clear signal every morning',
-    description:
-      'See your score, mood, best window, and next move — all in one view before the day starts.',
+    description: 'Today’s headline, your next move, your personal day and the Moon — in one view.',
     href: '/reading',
     linkLabel: 'See a preview',
   },
@@ -63,7 +52,7 @@ const howItWorksSteps = [
   {
     step: '2',
     title: "Read today's signal",
-    description: 'Score, mood, best window, and next action — in one clear view each morning.',
+    description: 'This page becomes your daily brief: headline, next move, and the week ahead.',
   },
   {
     step: '3',
@@ -73,6 +62,17 @@ const howItWorksSteps = [
 ] as const;
 
 export function HomeSupportView() {
+  const { activeProfile } = useActiveProfile();
+
+  if (activeProfile) {
+    return (
+      <>
+        <DocumentMeta title={getRouteMeta('/').title} description={getRouteMeta('/').description} />
+        <TodayBrief key={activeProfile.id} profile={activeProfile} />
+      </>
+    );
+  }
+
   return (
     <>
       <DocumentMeta title={getRouteMeta('/').title} description={getRouteMeta('/').description} />
@@ -85,7 +85,7 @@ export function HomeSupportView() {
           primaryTo="/reading"
           secondaryLabel="See How It Works"
           secondaryHref="#how-it-works"
-          insight={heroInsight}
+          aside={<MoonNowCard />}
         />
 
         <section id="how-it-works" className="home-premium__section">
