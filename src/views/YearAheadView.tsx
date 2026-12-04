@@ -5,7 +5,7 @@ import { DocumentMeta } from '../components/DocumentMeta';
 import { getRouteMeta } from '../seo/routeMeta';
 import { useActiveProfile } from '../hooks';
 import type { YearAheadForecast, YearAheadMonthlyForecast } from '../types';
-import { toProfilePayload } from '../utils/profilePayload';
+import { PREVIEW_PROFILE, toProfilePayload } from '../utils/profilePayload';
 import './ProductDesk.css';
 import './YearAheadView.css';
 
@@ -147,6 +147,13 @@ export function YearAheadView() {
               ))}
             </select>
           </label>
+          {isPreview && (
+            <p className="ya-sample-note" role="note">
+              <strong>Sample only.</strong> This forecast is for a made-up person,{' '}
+              {PREVIEW_PROFILE.name}, born {PREVIEW_PROFILE.date_of_birth}. Add your profile to see
+              your own personal year, solar return and months.
+            </p>
+          )}
           {activeProfile && (
             <p className="product-desk__subtitle">
               {activeProfile.name} · {activeProfileSourceLabel}

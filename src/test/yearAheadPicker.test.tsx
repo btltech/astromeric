@@ -6,11 +6,13 @@ import { YearAheadView } from '../views/YearAheadView';
 import { fetchYearAhead } from '../api/client';
 
 vi.mock('../api/client', () => ({ fetchYearAhead: vi.fn() }));
+const visitor = vi.hoisted(() => ({ profile: null as null | Record<string, unknown> }));
+
 vi.mock('../hooks', () => ({
   useActiveProfile: () => ({
-    activeProfile: null,
-    activeProfileSourceLabel: 'Guest defaults',
-    hasActiveProfile: false,
+    activeProfile: visitor.profile,
+    activeProfileSourceLabel: visitor.profile ? 'Saved on this device' : 'Guest defaults',
+    hasActiveProfile: visitor.profile !== null,
   }),
 }));
 
@@ -31,6 +33,7 @@ describe('Year Ahead year picker', () => {
   const request = vi.mocked(fetchYearAhead);
 
   beforeEach(() => {
+    visitor.profile = null;
     request.mockReset();
     request.mockImplementation(async (_profile, year) => forecast(year as number) as never);
   });
@@ -65,5 +68,20 @@ describe('Year Ahead year picker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByText(`Theme ${thisYear + 1}`)).toBeTruthy());
+  });
+
+  it('says the forecast is a sample when there is no profile', async () => {
+    renderView();
+    await screen.findByText(`Theme ${thisYear}`);
+
+    expect(screen.getByRole('note').textContent).toContain('Sample only.');
+  });
+
+  it('shows no sample note for a real profile', async () => {
+    visitor.profile = { id: -1, name: 'Ada', date_of_birth: '1990-04-12' };
+    renderView();
+    await screen.findByText(`Theme ${thisYear}`);
+
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });
