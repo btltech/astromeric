@@ -51,7 +51,7 @@ export const userGuide: HelpGroup[] = [
       },
       {
         title: 'Year Ahead',
-        body: 'Shows this calendar year: your personal year, solar return date, key themes, a month-by-month view, eclipses and the slower planets changing sign.',
+        body: 'Choose a year, from two years back to two years ahead, to see your personal year, solar return date, key themes, a month-by-month view, eclipses and the slower planets changing sign.',
         link: { to: '/year-ahead', label: 'Open Year Ahead' },
       },
     ],
