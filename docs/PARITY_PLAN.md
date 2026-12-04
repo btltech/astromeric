@@ -19,8 +19,8 @@ The iOS app is the reference. The website and the Android app should do what it 
 | Feature | Website | Android |
 | --- | --- | --- |
 | Daily / weekly / monthly reading | ⚠️ reads an old response shape, so the headline, score and transits don't show | ✅ |
-| Weekly days you can tap | ❌ | ❌ |
-| Home daily brief | ❌ marketing page with a sample "today's signal" | ✅ (error text needs work) |
+| Weekly days you can tap | ✅ | ❌ |
+| Home daily brief | ✅ (no habits or share card) | ✅ (error text needs work) |
 | Natal chart | ❌ cast at 0°, 0° UTC (birthplace dropped) | ✅ |
 | Advanced charts (progressions, synastry, composite) | ❌ | ✅ |
 | Numerology | ⚠️ month/day numbers missing, no method toggle | ⚠️ none of the new library (daily, lifelong, yearly, karmic debt) |
@@ -67,8 +67,8 @@ Paths are relative to the repo root. iOS paths are under `AstroNumeric-iOS/Astro
 
 | # | Gap | Port from (iOS) | Change |
 | --- | --- | --- | --- |
-| W13 | Home daily brief: today's snapshot, next move, personal day and moon cards, quick actions, weekly card, ±7-day scrubber. | `Home/HomeView.swift`, `HomeVM.swift` | `src/views/HomeSupportView.tsx` (the unused `HomeLiveDesk`, `HomeChartStrip`, `HomeTimingRail` can be reused) |
-| W14 | Tap a weekly day for its forecast (the server already sends it). | `Reading/WeeklyVibeView.swift` | `WeeklyVibe.tsx`, `client.ts` `ForecastDay` |
+| W13 | ✅ Done, except the habits card (waits for W20) and the shareable ID card. Home daily brief: today's snapshot, next move, personal day and moon cards, quick actions, weekly card, ±7-day scrubber. | `Home/HomeView.swift`, `HomeVM.swift` | `src/views/HomeSupportView.tsx` (the unused `HomeLiveDesk`, `HomeChartStrip`, `HomeTimingRail` can be reused) |
+| W14 | ✅ Tap a weekly day for its forecast (the server already sends it). | `Reading/WeeklyVibeView.swift` | `WeeklyVibe.tsx`, `client.ts` `ForecastDay` |
 | W15 | Advanced charts: progressions, synastry, composite. | `Charts/AdvancedChartsView.swift` and friends | new views under /charts |
 | W16 | Full natal detail: every placement, dignity, house, retrograde, aspects, houses. | `Chart/ChartView.swift` | `ProductExperienceView.tsx` (salvage the unused `components/ChartView.tsx`) |
 | W17 | Numerology: show personal month and day numbers; Pythagorean / Chaldean toggle. | `Numerology/NumerologyView.swift` | `NumerologyDeskView.tsx`, `client.ts` |
@@ -88,7 +88,7 @@ Paths are relative to the repo root. iOS paths are under `AstroNumeric-iOS/Astro
 - W28 ✅ Help: FAQ and user guide on the Support page (`src/content/help.ts`).
 - W29 Settings: send the reading tone; show the language switcher (translations already exist); high-contrast and large-text options.
 - W30 Remove developer wording shown to users ("The iOS benchmark leads with…", "Phase 1 keeps auth…").
-- W31 Label the home page's "today's signal" as a sample until W13 replaces it; add Journal to the navigation.
+- W31 Add Journal to the navigation. (The home page's made-up "today's signal" was replaced in W13.)
 - W32 Mount the error boundary so one broken panel doesn't blank the site.
 - W33 Birthplace: keep the region, offer every timezone in the manual fallback, and mention the OpenStreetMap lookup in the privacy policy.
 - W34 Delete dead code with wrong response shapes: about 20 unused components and hooks, the old relationship and course calls, and the leftover Oracle strings.
