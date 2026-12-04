@@ -115,8 +115,7 @@ export function ProfileView() {
             </div>
           </div>
           <p className="product-desk__note">
-            Phase 1 keeps auth and migration behavior visible from here, even before the dedicated
-            settings and diagnostics layer is built.
+            An account is optional. Sign in or create one on the Daily Insight page.
           </p>
         </article>
 

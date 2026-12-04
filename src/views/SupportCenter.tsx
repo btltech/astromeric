@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { DocumentMeta } from '../components/DocumentMeta';
+import { HelpTopics } from '../components/HelpTopics';
 import { getRouteMeta } from '../seo/routeMeta';
 import './PrivacyPolicy.css';
 
@@ -20,13 +21,19 @@ export function SupportCenter() {
 
       <main className="privacy-policy-container">
         <header className="policy-header">
-          <h1>Support</h1>
-          <p className="last-updated">Last updated: 2026-05-09</p>
+          <h1>Help and support</h1>
+          <p className="last-updated">Last updated: 2026-12-04</p>
         </header>
 
         <nav className="policy-toc">
           <h2>Quick Navigation</h2>
           <ul>
+            <li>
+              <a href="#user-guide">User guide</a>
+            </li>
+            <li>
+              <a href="#faq">Frequently asked questions</a>
+            </li>
             <li>
               <a href="#contact-support">Contact support</a>
             </li>
@@ -34,14 +41,16 @@ export function SupportCenter() {
               <a href="#privacy-requests">Privacy requests</a>
             </li>
             <li>
-              <a href="#self-serve">Self-serve help</a>
+              <a href="#policies">Policies</a>
             </li>
           </ul>
         </nav>
 
         <article className="policy-content">
+          <HelpTopics />
+
           <section id="contact-support">
-            <h2>1. Contact support</h2>
+            <h2>Contact support</h2>
             <p>
               AstroNumeric support is available for iOS, Android, and web app questions. If you need
               help with a bug, a problem with your data, or a feature question, email{' '}
@@ -54,7 +63,7 @@ export function SupportCenter() {
           </section>
 
           <section id="privacy-requests">
-            <h2>2. Privacy requests</h2>
+            <h2>Privacy requests</h2>
             <p>
               For privacy questions, deletion requests, or concerns about backend-held data, email{' '}
               <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>.
@@ -66,8 +75,8 @@ export function SupportCenter() {
             </p>
           </section>
 
-          <section id="self-serve">
-            <h2>3. Self-serve help</h2>
+          <section id="policies">
+            <h2>Policies</h2>
             <ul>
               <li>
                 Visit <Link to="/privacy-policy">Privacy Policy</Link> for data handling, retention,

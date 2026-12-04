@@ -37,7 +37,7 @@ The iOS app is the reference. The website and the Android app should do what it 
 | Habits | ❌ | ✅ |
 | Profiles (edit, delete, time confidence, export) | ❌ | ⚠️ birthplace search takes the first match |
 | AI rules and prompt privacy | ✅ after PR #34 | ❌ AI shown to everyone; name and birth details sent |
-| Help / FAQ / user guide | ❌ | ✅ |
+| Help / FAQ / user guide | ✅ on the Support page | ✅ |
 | Auto-scroll to results | ❌ | ❌ |
 | Translations (es, fr, ne, ro) | ⚠️ files exist, no language switcher shown | ❌ about 95% missing |
 | Store / release | n/a | ❌ no release signing, R8 or CI |
@@ -85,7 +85,7 @@ Paths are relative to the repo root. iOS paths are under `AstroNumeric-iOS/Astro
 ### P2: polish
 
 - W27 Learn: the three named courses with per-course progress (`Explore/ExploreView.swift`).
-- W28 Help: FAQ and user guide (`Profile/HelpView.swift`, `UserGuideView.swift`).
+- W28 ✅ Help: FAQ and user guide on the Support page (`src/content/help.ts`).
 - W29 Settings: send the reading tone; show the language switcher (translations already exist); high-contrast and large-text options.
 - W30 Remove developer wording shown to users ("The iOS benchmark leads with…", "Phase 1 keeps auth…").
 - W31 Label the home page's "today's signal" as a sample until W13 replaces it; add Journal to the navigation.
