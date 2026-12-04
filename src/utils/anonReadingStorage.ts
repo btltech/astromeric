@@ -2,6 +2,8 @@
  * anonReadingStorage.ts
  * Manages anonymous reading history in localStorage with 10-item limit
  */
+import type { SavedProfile } from '../types';
+import { getLocalJournalProfileKey } from './localJournalStorage';
 
 export interface AnonReading {
   id: string;
@@ -103,4 +105,31 @@ export function markUpsellShown(): void {
  */
 export function hasUpsellBeenShown(): boolean {
   return sessionStorage.getItem('astromeric_upsell_shown') === 'true';
+}
+
+const isFiledUnder = (reading: AnonReading, profileKey: string) =>
+  Boolean(reading.profile) &&
+  getLocalJournalProfileKey(reading.profile as NonNullable<AnonReading['profile']>) === profileKey;
+
+/** Refiles a profile's saved readings under its new details. */
+export function moveAnonReadings(oldKey: string, next: SavedProfile): void {
+  const readings = getAnonReadings().map((reading) =>
+    isFiledUnder(reading, oldKey)
+      ? {
+          ...reading,
+          profile: {
+            name: next.name,
+            date_of_birth: next.date_of_birth,
+            time_of_birth: next.time_of_birth ?? undefined,
+            timezone: next.timezone ?? undefined,
+          },
+        }
+      : reading
+  );
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
+}
+
+export function removeAnonReadings(profileKey: string): void {
+  const readings = getAnonReadings().filter((reading) => !isFiledUnder(reading, profileKey));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(readings));
 }

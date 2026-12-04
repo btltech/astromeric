@@ -75,9 +75,9 @@ Paths are relative to the repo root. iOS paths are under `AstroNumeric-iOS/Astro
 | W18 | Compatibility: compare with anyone (not just saved profiles); strengths, challenges, advice; save a relationship; data-quality note. | `Compatibility/CompatibilityView.swift` | `ProductExperienceView.tsx` |
 | W19 | Relationships list (filter, detail, delete) and Friends ("Cosmic Circle") with the per-install owner key. | `Relationships/*`, `Core/Utilities/FriendsOwnerKey.swift` | `src/views/RelationshipsView.tsx`, new client calls |
 | W20 | Habits, kept in the browser (the server's habit list is shared by everyone, see B2). | `Habits/*` | new view; delete the dead habit calls in `client.ts` |
-| W21 | Profiles: edit, delete, switch; time confidence; keep profiles saved (not per session); hide sensitive details; export and import. | `Profile/*`, `Core/ProfileExporter.swift` | `ProfileView.tsx`, `ProfileSelector.tsx`, `useProfiles.ts`, `store/useStore.ts` |
+| W21 | Partly done (edit and delete for profiles kept in the browser). Profiles: edit, delete, switch; time confidence; keep profiles saved (not per session); hide sensitive details; export and import. | `Profile/*`, `Core/ProfileExporter.swift` | `ProfileView.tsx`, `ProfileSelector.tsx`, `useProfiles.ts`, `store/useStore.ts` |
 | W22 | Daily guide: do's and don'ts, morning brief; stop using "Guest" and a sample birth date. | `Tools/DailyFeaturesView.swift` | `DailyFeaturesCard.tsx`, `CosmicToolsView.tsx` |
-| W23 | Year Ahead: year picker and life-phase card. | `Tools/YearAheadView.swift`, `LifePhaseCard.swift` | `YearAheadView.tsx` |
+| W23 | Partly done (year picker). Year Ahead: year picker and life-phase card. | `Tools/YearAheadView.swift`, `LifePhaseCard.swift` | `YearAheadView.tsx` |
 | W24 | Moon: ritual, moon sign, events list. | `Tools/MoonPhaseView.swift`, `MoonEventsView.swift` | `MoonPhaseCard.tsx`, `client.ts` |
 | W25 | Affirmation page and birthstone guide. | `Tools/AffirmationView.swift`, `BirthstoneGuidanceView.swift` | new components |
 | W26 | Scroll to results, scroll to top on page change, working `#section` links. | `SharedComponents/RevealAnimations.swift` (`scrollsIntoView`) | `ReadingView.tsx`, `ProductExperienceView.tsx`, `App.tsx` |

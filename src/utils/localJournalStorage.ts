@@ -185,3 +185,15 @@ export function createLocalJournalDraft(profileKey: string, input: LocalJournalD
   writeRecords(records);
   return nextRecord;
 }
+
+/** Refiles a profile's entries under a new key, or deletes them when it is null. */
+export function replaceLocalJournalProfileKey(oldKey: string, newKey: string | null) {
+  const records = readRecords();
+  writeRecords(
+    newKey === null
+      ? records.filter((record) => record.profileKey !== oldKey)
+      : records.map((record) =>
+          record.profileKey === oldKey ? { ...record, profileKey: newKey } : record
+        )
+  );
+}

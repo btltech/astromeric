@@ -2,26 +2,10 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { DocumentMeta } from '../components/DocumentMeta';
 import { NotificationSettings } from '../components/NotificationSettings';
+import { SavedProfileList, formatProfileMeta } from '../components/SavedProfileList';
 import { useProfiles } from '../hooks';
 import { useStore } from '../store/useStore';
-import type { SavedProfile } from '../types';
 import './ProductDesk.css';
-
-function formatProfileMeta(profile: SavedProfile) {
-  const bits = [profile.date_of_birth];
-
-  if (profile.time_of_birth) {
-    bits.push(profile.time_of_birth);
-  }
-
-  if (profile.place_of_birth) {
-    bits.push(profile.place_of_birth);
-  } else if (profile.timezone) {
-    bits.push(profile.timezone);
-  }
-
-  return bits.join(' · ');
-}
 
 export function ProfileView() {
   const {
@@ -138,29 +122,7 @@ export function ProfileView() {
             </div>
           </div>
 
-          <ul className="product-desk__list">
-            {sessionProfile && (
-              <li className="product-desk__list-item">
-                <div>
-                  <strong>{sessionProfile.name}</strong>
-                  <span className="product-desk__meta">{formatProfileMeta(sessionProfile)}</span>
-                </div>
-                <span className="product-desk__badge">Browser session</span>
-              </li>
-            )}
-
-            {profiles.map((profile) => (
-              <li key={profile.id} className="product-desk__list-item">
-                <div>
-                  <strong>{profile.name}</strong>
-                  <span className="product-desk__meta">{formatProfileMeta(profile)}</span>
-                </div>
-                <span className="product-desk__badge">
-                  {profile.id < 0 ? 'Saved on device' : 'Cloud-backed'}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <SavedProfileList />
         </article>
       </section>
 

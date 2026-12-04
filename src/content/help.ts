@@ -106,11 +106,13 @@ export const faq: HelpGroup[] = [
       },
       {
         title: 'How do I change my birth details?',
-        body: 'The website cannot edit a profile yet. Create the profile again with the correct details and select the new one.',
+        body: 'Open the Profile page and choose Edit next to the profile. Saved readings and journal entries kept in this browser stay with it. Profiles saved to an account cannot be edited on the website yet.',
+        link: { to: '/profile', label: 'Open Profile' },
       },
       {
         title: 'How do I delete my data?',
-        body: "To remove what is kept in this browser, clear this site's data in your browser settings. That removes saved profiles, readings, journal entries and lesson progress on this device. For anything saved to an account, email support.",
+        body: "To delete one profile, open the Profile page and choose Delete. Its readings and journal entries kept in this browser are removed too. To remove everything kept in this browser, clear this site's data in your browser settings. For anything saved to an account, email support.",
+        link: { to: '/profile', label: 'Open Profile' },
       },
       {
         title: 'Why did my profile disappear?',

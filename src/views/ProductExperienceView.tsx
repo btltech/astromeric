@@ -764,8 +764,8 @@ export function ProductExperienceView() {
                 <p className="experience-profile-note" role="note">
                   This profile has no {missingDetails.join(' or ')}, so the rising sign, houses and
                   sometimes the Moon sign are approximate. Your Sun sign and numerology are not
-                  affected. Create the profile again with{' '}
-                  {missingDetails.length > 1 ? 'them' : 'it'} for a full chart.
+                  affected. Add {missingDetails.length > 1 ? 'them' : 'it'} on the{' '}
+                  <Link to="/profile">Profile page</Link> for a full chart.
                 </p>
               )}
 
