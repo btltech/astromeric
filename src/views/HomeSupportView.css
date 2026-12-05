@@ -653,3 +653,7 @@
     transform: none;
   }
 }
+
+.insight-card__metric a {
+  color: #7fd6ff;
+}

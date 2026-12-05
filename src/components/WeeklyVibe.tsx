@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { fetchWeeklyForecast, type ForecastDay, type ProfilePayload } from '../api/client';
 import { parseCalendarDate } from '../utils/dates';
+import { cachedForSession } from '../utils/sessionCache';
+import { calendarDay } from '../utils/todayBrief';
 
 interface Props {
   profile: ProfilePayload;
@@ -11,6 +13,7 @@ export function WeeklyVibe({ profile }: Props) {
   const [forecast, setForecast] = useState<ForecastDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -20,7 +23,11 @@ export function WeeklyVibe({ profile }: Props) {
       setError(null);
 
       try {
-        const data = await fetchWeeklyForecast(profile);
+        // The week starts today, so the day is part of what is remembered.
+        const today = calendarDay(profile.location?.timezone);
+        const data = await cachedForSession(`week|${JSON.stringify(profile)}|${today}`, () =>
+          fetchWeeklyForecast(profile)
+        );
         if (!cancelled) {
           setForecast(data.days);
         }
@@ -59,6 +66,7 @@ export function WeeklyVibe({ profile }: Props) {
     [forecast]
   );
   const rhythm = useMemo(() => buildWeeklyRhythm(forecast), [forecast]);
+  const pickedDay = forecast.find((day) => day.date === pickedDate) ?? forecast[0];
 
   if (loading) {
     return (
@@ -195,8 +203,11 @@ export function WeeklyVibe({ profile }: Props) {
             const isWorst = scoresVary && i === worstIdx && worstIdx !== bestIdx;
 
             return (
-              <motion.div
+              <motion.button
+                type="button"
                 key={day.date}
+                aria-pressed={day.date === pickedDay.date}
+                onClick={() => setPickedDate(day.date)}
                 className={`vibe-day-card ${isToday ? 'today' : ''} ${
                   isBest ? 'vibe-day-card--best' : ''
                 } ${isWorst ? 'vibe-day-card--worst' : ''}`}
@@ -247,12 +258,51 @@ export function WeeklyVibe({ profile }: Props) {
                     {summarizeRecommendation(day.recommendation)}
                   </p>
                 )}
-              </motion.div>
+              </motion.button>
             );
           });
         })()}
       </div>
+
+      <DayDetail day={pickedDay} />
     </section>
+  );
+}
+
+/** The forecast for the day that is picked in the strip. */
+function DayDetail({ day }: { day: ForecastDay }) {
+  return (
+    <div className="vibe-detail" aria-live="polite">
+      <div className="vibe-detail__head">
+        <strong>
+          {parseCalendarDate(day.date).toLocaleDateString(undefined, {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+          })}
+        </strong>
+        <span>
+          {day.icon} {day.vibe} · {day.score}%
+        </span>
+      </div>
+      <p>{day.recommendation}</p>
+      {day.overview && <p>{day.overview}</p>}
+      {day.embrace && day.embrace.length > 0 && (
+        <p>
+          <strong>Good for:</strong> {day.embrace.join(', ')}
+        </p>
+      )}
+      {day.avoid && day.avoid.length > 0 && (
+        <p>
+          <strong>Go easy on:</strong> {day.avoid.join(', ')}
+        </p>
+      )}
+      {day.best_time && (
+        <p>
+          <strong>Best time:</strong> {day.best_time}
+        </p>
+      )}
+    </div>
   );
 }
 

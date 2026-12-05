@@ -29,6 +29,11 @@ export const userGuide: HelpGroup[] = [
         body: 'Choose Daily, Weekly or Monthly. Under a finished reading you can ask a follow-up question, copy or share the reading, or download it as a PDF.',
         link: { to: '/reading', label: 'Open Daily Insight' },
       },
+      {
+        title: 'Your daily brief',
+        body: "Once you have a profile, the home page shows today's headline, a suggested next move, your personal day, the Moon and the week ahead. Pick a day of the week to read it, or open Advanced timing to preview up to seven days back or ahead. The daily reading needs a birthplace.",
+        link: { to: '/', label: 'Open Home' },
+      },
     ],
   },
   {

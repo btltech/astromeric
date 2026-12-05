@@ -224,6 +224,7 @@ export interface YearAheadForecast {
 
 // Moon Phase Types
 export interface MoonPhaseInfo {
+  moon_sign?: string;
   phase_name: string;
   emoji: string;
   illumination: number;

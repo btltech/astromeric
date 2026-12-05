@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { InsightPreviewCard, type InsightPreview } from './InsightPreviewCard';
 
 type HeroSectionProps = {
   title: string;
@@ -9,7 +8,7 @@ type HeroSectionProps = {
   primaryTo: string;
   secondaryLabel: string;
   secondaryHref: string;
-  insight: InsightPreview;
+  aside: React.ReactNode;
 };
 
 export function HeroSection({
@@ -19,7 +18,7 @@ export function HeroSection({
   primaryTo,
   secondaryLabel,
   secondaryHref,
-  insight,
+  aside,
 }: HeroSectionProps) {
   return (
     <section className="hero-section">
@@ -38,7 +37,7 @@ export function HeroSection({
           </div>
         </div>
 
-        <InsightPreviewCard compact {...insight} />
+        {aside}
       </div>
 
       <nav className="hero-section__jump-links" aria-label="Homepage sections">
