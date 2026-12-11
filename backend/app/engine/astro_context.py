@@ -334,9 +334,15 @@ def build_astro_context(
         personal_day = calculate_personal_day(personal_month, reference_date.day)
     except Exception:
         # Graceful fallback using simple reduction
-        personal_year = _reduce_to_single(life_path + reference_date.year % 9 or 9)
-        personal_month = _reduce_to_single(personal_year + reference_date.month)
-        personal_day = _reduce_to_single(personal_month + reference_date.day)
+        personal_year = _reduce_to_single(
+            life_path + reference_date.year % 9 or 9, preserve_master=False
+        )
+        personal_month = _reduce_to_single(
+            personal_year + reference_date.month, preserve_master=False
+        )
+        personal_day = _reduce_to_single(
+            personal_month + reference_date.day, preserve_master=False
+        )
 
     universal_day = _compute_universal_day(reference_date)
     calendar_reduction = _compute_calendar_reduction(reference_date)

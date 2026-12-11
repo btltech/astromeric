@@ -88,10 +88,13 @@ def test_master_days_open_with_their_line_then_the_root_passage():
     library = load_library()
     for day in _days(2027):
         reading = daily_reading(4, day)
-        if reading["personal_day"] not in MASTER_DAYS:
+        # The day itself is always reported as 1-9.
+        assert 1 <= reading["personal_day"] <= 9
+        if reading["master_day"] is None:
             continue
+        assert reading["master_day"] in MASTER_DAYS
         slot = LENSES.index(reading["lens"])
-        opener = library["master_days"][str(reading["personal_day"])][slot]
+        opener = library["master_days"][str(reading["master_day"])][slot]
         assert reading["text"].startswith(opener + " ")
         return
     raise AssertionError("no master day found in 2027 for Personal Year 4")

@@ -283,3 +283,55 @@ def test_timing_advice_reads_todays_sky_not_the_birth_chart(monkeypatch):
     assert metadata["chart_type"] == "transit"
     # Cast for now, so it cannot carry the 1990 birth date.
     assert not metadata["datetime"].startswith("1990")
+
+
+# --- Personal cycles ------------------------------------------------------
+
+
+def test_personal_cycles_are_always_one_to_nine():
+    from app.engine.numerology_extended import (
+        calculate_personal_day,
+        calculate_personal_month,
+    )
+    from app.numerology_engine import build_numerology
+
+    # 9 February in 2025: 2 + 9 + 2025 = 2036 -> 11, which used to be kept as
+    # a master year. It is a 2.
+    assert calculate_personal_year("1990-02-09", 2025) == 2
+
+    for year in range(2024, 2030):
+        for dob in ("1990-02-09", "1985-11-29", "1978-12-25", "2001-07-04"):
+            personal_year = calculate_personal_year(dob, year)
+            assert 1 <= personal_year <= 9
+            for month in range(1, 13):
+                personal_month = calculate_personal_month(personal_year, month)
+                assert 1 <= personal_month <= 9
+                for day in (1, 9, 11, 20, 22, 29, 31):
+                    assert 1 <= calculate_personal_day(personal_month, day) <= 9
+
+    cycles = build_numerology(
+        "Maria Yolanda Brown", "1990-02-09", datetime(2025, 9, 2)
+    )["cycles"]
+    assert cycles["personal_year"]["number"] == 2
+    for key in ("personal_year", "personal_month", "personal_day"):
+        assert 1 <= cycles[key]["number"] <= 9
+
+
+def test_master_day_is_a_note_on_the_reading_not_the_day_number():
+    from datetime import date, timedelta as delta
+
+    from app.interpretation.numerology_library import MASTER_DAYS, daily_reading
+
+    masters = 0
+    day = date(2027, 1, 1)
+    while day.year == 2027:
+        # A master Personal Year reads the same as its root.
+        reading = daily_reading(11, day)
+        assert reading == daily_reading(2, day)
+        assert 1 <= reading["personal_day"] <= 9
+        assert 1 <= reading["personal_month"] <= 9
+        if reading["master_day"] is not None:
+            assert reading["master_day"] in MASTER_DAYS
+            masters += 1
+        day += delta(days=1)
+    assert masters > 0
