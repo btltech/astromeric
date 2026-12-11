@@ -241,3 +241,45 @@ def test_sun_sign_follows_the_real_sun_on_boundary_days():
 
 def test_sun_sign_survives_an_unusable_birth_time():
     assert get_zodiac_sign("1990-08-01", "noon", "Nowhere/Invalid") == "Leo"
+
+
+# --- Timing advice --------------------------------------------------------
+
+
+def test_timing_advice_reads_todays_sky_not_the_birth_chart(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import api
+    from app.routers import timing
+
+    seen = {}
+
+    def fake_advice(**kwargs):
+        seen.update(kwargs)
+        return {"activity": "x", "today": {}, "best_upcoming": []}
+
+    monkeypatch.setattr(timing, "get_timing_advice", fake_advice)
+
+    response = TestClient(api).post(
+        "/v2/timing/advice",
+        json={
+            "activity": "business_meeting",
+            "latitude": 6.5244,
+            "longitude": 3.3792,
+            "tz": "Africa/Lagos",
+            "profile": {
+                "name": "Test",
+                "date_of_birth": "1990-04-12",
+                "time_of_birth": "08:30",
+                "latitude": 6.5244,
+                "longitude": 3.3792,
+                "timezone": "Africa/Lagos",
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    metadata = seen["transit_chart"]["metadata"]
+    assert metadata["chart_type"] == "transit"
+    # Cast for now, so it cannot carry the 1990 birth date.
+    assert not metadata["datetime"].startswith("1990")
