@@ -1,5 +1,6 @@
-from datetime import datetime
-from typing import Dict, List
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from app.interpretation.translations import get_translation
 
@@ -168,8 +169,59 @@ SIGN_TRAITS = {
 }
 
 
-def get_zodiac_sign(dob: str) -> str:
-    """Determine zodiac sign from date of birth string (YYYY-MM-DD)."""
+_SIGN_ORDER = [
+    "Aries",
+    "Taurus",
+    "Gemini",
+    "Cancer",
+    "Leo",
+    "Virgo",
+    "Libra",
+    "Scorpio",
+    "Sagittarius",
+    "Capricorn",
+    "Aquarius",
+    "Pisces",
+]
+
+
+def _sun_sign_from_ephemeris(
+    dob: str, time_of_birth: Optional[str], timezone_name: Optional[str]
+) -> Optional[str]:
+    """The sign the Sun was really in at birth, or None without Swiss Ephemeris.
+
+    The Sun changes sign at a different moment each year, so on the days either
+    side of a boundary the calendar table can be a sign out. With no birth time
+    this uses midday; with no timezone it uses UTC.
+    """
+    try:
+        import swisseph as swe
+
+        moment = datetime.fromisoformat(dob[:10])
+        hour, minute = 12, 0
+        try:
+            parts = (time_of_birth or "").split(":")
+            hour, minute = int(parts[0]), int(parts[1]) if len(parts) > 1 else 0
+        except ValueError:
+            pass  # no usable birth time: stay on midday
+        try:
+            zone = ZoneInfo(timezone_name) if timezone_name else timezone.utc
+        except Exception:
+            zone = timezone.utc
+        moment = moment.replace(hour=hour, minute=minute, tzinfo=zone).astimezone(
+            timezone.utc
+        )
+        jd = swe.julday(
+            moment.year, moment.month, moment.day, moment.hour + moment.minute / 60.0
+        )
+        position, _ = swe.calc_ut(jd, 0, 2)  # Sun + Swiss ephemeris flag
+        return _SIGN_ORDER[int((position[0] % 360.0) // 30) % 12]
+    except Exception:
+        return None
+
+
+def _sun_sign_from_calendar(dob: str) -> str:
+    """Approximate Sun sign from fixed calendar dates."""
     date = datetime.fromisoformat(dob)
     month, day = date.month, date.day
     for sign, start_month, start_day, end_month, end_day in ZODIAC_SIGNS:
@@ -178,6 +230,23 @@ def get_zodiac_sign(dob: str) -> str:
         ):
             return sign
     return "Capricorn"  # Default
+
+
+def get_zodiac_sign(
+    dob: str,
+    time_of_birth: Optional[str] = None,
+    timezone_name: Optional[str] = None,
+) -> str:
+    """Sun sign for a date of birth (YYYY-MM-DD).
+
+    Uses the Sun's real position, the same as the birth chart, so every screen
+    names the same sign. Pass the birth time and timezone when known: they only
+    matter for people born on the day the Sun changes sign. Falls back to the
+    calendar table when the ephemeris is unavailable.
+    """
+    return _sun_sign_from_ephemeris(
+        dob, time_of_birth, timezone_name
+    ) or _sun_sign_from_calendar(dob)
 
 
 def get_element(sign: str) -> str:

@@ -376,7 +376,9 @@ async def get_daily_affirmation(
 
         # Derive element and life path from profile when available
         if profile and profile.date_of_birth:
-            sign = get_zodiac_sign(profile.date_of_birth)
+            sign = get_zodiac_sign(
+                profile.date_of_birth, profile.time_of_birth, profile.timezone
+            )
             element = get_element(sign)
             life_path = calculate_life_path_number(profile.date_of_birth)
         else:
@@ -475,7 +477,7 @@ async def get_moon_phase(
     request_id = request.state.request_id
 
     try:
-        from ..engine.moon_phases import calculate_moon_phase
+        from ..engine.moon_phases import calculate_moon_phase, next_phase_moment
 
         # Calculate for now
         now = datetime.now(timezone.utc)
@@ -484,9 +486,9 @@ async def get_moon_phase(
         moon_info = MoonPhaseInfo(
             phase=res["phase_name"],
             illumination=res["illumination"],
-            next_new_moon=res.get("next_new_moon", now),
-            next_full_moon=res.get("next_full_moon", now),
-            influence=res.get("influence", "Growing energy"),
+            next_new_moon=next_phase_moment(0.0, now).replace(tzinfo=timezone.utc),
+            next_full_moon=next_phase_moment(180.0, now).replace(tzinfo=timezone.utc),
+            influence="Growing energy" if res["is_waxing"] else "Releasing energy",
         )
 
         return ApiResponse(
@@ -613,7 +615,11 @@ async def get_daily_reading(
                 pass  # Fallback to today on error
 
         # Derive element and numerology cycles from actual DOB
-        sign = get_zodiac_sign(dob)
+        sign = (
+            get_zodiac_sign(dob, profile.time_of_birth, profile.timezone)
+            if profile
+            else get_zodiac_sign(dob)
+        )
         element = get_element(sign)
         life_path = calculate_life_path_number(dob)
         personal_year = calculate_personal_year(dob, reference_date.year)

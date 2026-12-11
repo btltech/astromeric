@@ -5,14 +5,16 @@ Moon Phase calculations and personalized ritual recommendations.
 """
 
 import math
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional, Tuple
 
 from app.interpretation.translations import get_translation
 
 # Moon phase constants
 LUNAR_CYCLE_DAYS = 29.530589  # Synodic month in days
-KNOWN_NEW_MOON = datetime(2000, 1, 6, 18, 14)  # Known new moon reference
+KNOWN_NEW_MOON = datetime(2000, 1, 6, 18, 14)  # Known new moon reference (UTC)
+# Average speed at which the Moon pulls ahead of the Sun, in degrees per day
+MEAN_ELONGATION_SPEED = 360.0 / LUNAR_CYCLE_DAYS
 
 # Zodiac signs in order
 ZODIAC_ORDER = [
@@ -38,17 +40,50 @@ ELEMENTS = {
     "Water": ["Cancer", "Scorpio", "Pisces"],
 }
 
-# Moon phase names and angles
+# Moon phase names and the Sun-Moon angles they cover. The four main phases are
+# centred on their exact moment (new 0, first quarter 90, full 180, last
+# quarter 270), so "New Moon" runs from 337.5 round to 22.5.
+PHASE_WIDTH = 45.0
 MOON_PHASES = [
-    {"name": "New Moon", "angle_start": 0, "angle_end": 45, "emoji": "🌑"},
-    {"name": "Waxing Crescent", "angle_start": 45, "angle_end": 90, "emoji": "🌒"},
-    {"name": "First Quarter", "angle_start": 90, "angle_end": 135, "emoji": "🌓"},
-    {"name": "Waxing Gibbous", "angle_start": 135, "angle_end": 180, "emoji": "🌔"},
-    {"name": "Full Moon", "angle_start": 180, "angle_end": 225, "emoji": "🌕"},
-    {"name": "Waning Gibbous", "angle_start": 225, "angle_end": 270, "emoji": "🌖"},
-    {"name": "Last Quarter", "angle_start": 270, "angle_end": 315, "emoji": "🌗"},
-    {"name": "Waning Crescent", "angle_start": 315, "angle_end": 360, "emoji": "🌘"},
+    {"name": "New Moon", "angle_start": 337.5, "angle_end": 22.5, "emoji": "🌑"},
+    {"name": "Waxing Crescent", "angle_start": 22.5, "angle_end": 67.5, "emoji": "🌒"},
+    {"name": "First Quarter", "angle_start": 67.5, "angle_end": 112.5, "emoji": "🌓"},
+    {"name": "Waxing Gibbous", "angle_start": 112.5, "angle_end": 157.5, "emoji": "🌔"},
+    {"name": "Full Moon", "angle_start": 157.5, "angle_end": 202.5, "emoji": "🌕"},
+    {"name": "Waning Gibbous", "angle_start": 202.5, "angle_end": 247.5, "emoji": "🌖"},
+    {"name": "Last Quarter", "angle_start": 247.5, "angle_end": 292.5, "emoji": "🌗"},
+    {"name": "Waning Crescent", "angle_start": 292.5, "angle_end": 337.5, "emoji": "🌘"},
 ]
+
+
+def _as_utc(date: datetime) -> datetime:
+    """A naive UTC datetime. Naive input is taken to be UTC already."""
+    if date.tzinfo is not None:
+        return date.astimezone(timezone.utc).replace(tzinfo=None)
+    return date
+
+
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _sun_moon_longitudes(date: datetime) -> Optional[Tuple[float, float]]:
+    """Tropical longitudes of the Sun and Moon from Swiss Ephemeris, if available."""
+    date = _as_utc(date)
+    try:
+        import swisseph as swe
+
+        jd = swe.julday(
+            date.year,
+            date.month,
+            date.day,
+            date.hour + date.minute / 60.0 + date.second / 3600.0,
+        )
+        sun, _ = swe.calc_ut(jd, 0, 2)  # Sun + Swiss ephemeris flag
+        moon, _ = swe.calc_ut(jd, 1, 2)  # Moon + Swiss ephemeris flag
+        return sun[0] % 360.0, moon[0] % 360.0
+    except Exception:
+        return None
 
 
 def _estimate_moon_longitude(date: datetime) -> float:
@@ -59,27 +94,53 @@ def _estimate_moon_longitude(date: datetime) -> float:
     sidereal-month approximation so downstream consumers still receive a stable
     sign-degree estimate.
     """
-    if hasattr(date, "tzinfo") and date.tzinfo is not None:
-        date = date.replace(tzinfo=None)
-
-    try:
-        import swisseph as swe
-
-        jd = swe.julday(
-            date.year,
-            date.month,
-            date.day,
-            date.hour + date.minute / 60.0 + date.second / 3600.0,
-        )
-        result, _ = swe.calc_ut(jd, 1, 2)  # Moon + Swiss ephemeris flag
-        return result[0] % 360.0
-    except Exception:
-        pass
+    date = _as_utc(date)
+    longitudes = _sun_moon_longitudes(date)
+    if longitudes is not None:
+        return longitudes[1]
 
     reference_date = datetime(2024, 1, 11, 0, 0)
     sidereal_month_days = 27.321661
     days_diff = (date - reference_date).total_seconds() / (24 * 3600)
     return ((days_diff / sidereal_month_days) * 360.0) % 360.0
+
+
+def moon_phase_angle(date: datetime) -> float:
+    """
+    How far the Moon is ahead of the Sun, 0-360 (0 new, 90 first quarter,
+    180 full, 270 last quarter).
+
+    Uses the real Sun and Moon positions. Without Swiss Ephemeris it falls back
+    to counting average lunar months from a known new moon, which can be several
+    hours out.
+    """
+    date = _as_utc(date)
+    longitudes = _sun_moon_longitudes(date)
+    if longitudes is not None:
+        sun, moon = longitudes
+        return (moon - sun) % 360.0
+
+    days_since = (date - KNOWN_NEW_MOON).total_seconds() / (24 * 3600)
+    return ((days_since % LUNAR_CYCLE_DAYS) / LUNAR_CYCLE_DAYS) * 360.0
+
+
+def next_phase_moment(
+    target_angle: float, after: Optional[datetime] = None
+) -> datetime:
+    """
+    The next moment (naive UTC) the Moon reaches `target_angle` ahead of the Sun:
+    0 for the next New Moon, 180 for the next Full Moon.
+    """
+    start = _as_utc(after) if after is not None else _now_utc()
+    days = ((target_angle - moon_phase_angle(start)) % 360.0) / MEAN_ELONGATION_SPEED
+    moment = start + timedelta(days=days)
+    # The Moon's real speed varies, so close in on the exact moment.
+    for _ in range(8):
+        error = (target_angle - moon_phase_angle(moment) + 180.0) % 360.0 - 180.0
+        if abs(error) < 1e-4:
+            break
+        moment += timedelta(days=error / MEAN_ELONGATION_SPEED)
+    return moment
 
 
 # Ritual recommendations by phase
@@ -313,44 +374,25 @@ SIGN_RITUAL_FOCUS = {
 
 def calculate_moon_phase(date: datetime = None) -> Dict:
     """
-    Calculate the current moon phase.
+    Calculate the moon phase at `date` (now when omitted).
     Returns phase name, illumination percentage, and days until next phase.
     """
-    if date is None:
-        date = datetime.now()
+    date = _as_utc(date) if date is not None else _now_utc()
 
-    # Convert offset-aware datetime to offset-naive for comparison
-    if hasattr(date, "tzinfo") and date.tzinfo is not None:
-        date = date.replace(tzinfo=None)
-
-    # Calculate days since known new moon
-    diff = date - KNOWN_NEW_MOON
-    days_since = diff.total_seconds() / (24 * 3600)
-
-    # Calculate phase angle (0-360)
-    cycle_position = (days_since % LUNAR_CYCLE_DAYS) / LUNAR_CYCLE_DAYS
-    phase_angle = cycle_position * 360
+    # Angle of the Moon ahead of the Sun (0-360)
+    phase_angle = moon_phase_angle(date)
 
     # Calculate illumination (0-100%)
     illumination = round((1 - math.cos(math.radians(phase_angle))) * 50, 1)
 
-    # Determine phase name
-    phase_info = None
-    for phase in MOON_PHASES:
-        if phase["angle_start"] <= phase_angle < phase["angle_end"]:
-            phase_info = phase
-            break
+    # Each phase covers 45 degrees centred on its own point, so shift by half a
+    # phase before counting.
+    shifted = (phase_angle + PHASE_WIDTH / 2) % 360.0
+    phase_info = MOON_PHASES[int(shifted // PHASE_WIDTH) % len(MOON_PHASES)]
 
-    if phase_info is None:
-        phase_info = MOON_PHASES[0]  # New Moon (wraps around)
-
-    # Calculate days into current phase and days until next
-    phase_start_angle = phase_info["angle_start"]
-    phase_end_angle = phase_info["angle_end"]
-    phase_length_days = (phase_end_angle - phase_start_angle) / 360 * LUNAR_CYCLE_DAYS
-
-    days_in_phase = (phase_angle - phase_start_angle) / 360 * LUNAR_CYCLE_DAYS
-    days_until_next = phase_length_days - days_in_phase
+    # Days into the current phase and days until the next, at average speed
+    days_in_phase = (shifted % PHASE_WIDTH) / MEAN_ELONGATION_SPEED
+    days_until_next = (PHASE_WIDTH - shifted % PHASE_WIDTH) / MEAN_ELONGATION_SPEED
 
     moon_longitude = _estimate_moon_longitude(date)
     moon_sign_index = int(moon_longitude / 30.0) % 12
@@ -379,7 +421,7 @@ def estimate_moon_sign(date: datetime = None) -> str:
     falling back to a rough synodic-cycle approximation.
     """
     if date is None:
-        date = datetime.now()
+        date = _now_utc()
 
     moon_longitude = _estimate_moon_longitude(date)
     sign_index = int(moon_longitude / 30.0) % 12
@@ -392,56 +434,45 @@ _UPCOMING_EVENT_MEANING = {
 }
 
 
-def get_upcoming_moon_events(days: int = 30) -> List[Dict]:
+def get_upcoming_moon_events(
+    days: int = 30, now: Optional[datetime] = None
+) -> List[Dict]:
     """
-    Get upcoming New and Full Moons for the next N days.
+    Get every New and Full Moon in the next N days, soonest first.
+    Dates and times are UTC.
     """
     events = []
-    now = datetime.now()
+    now = _as_utc(now) if now is not None else _now_utc()
 
-    # Calculate days since known new moon
-    diff = now - KNOWN_NEW_MOON
-    days_since = diff.total_seconds() / (24 * 3600)
-    cycle_position = days_since % LUNAR_CYCLE_DAYS
-
-    # Find next New Moon
-    days_to_new = LUNAR_CYCLE_DAYS - cycle_position
-    if days_to_new <= days:
-        new_moon_date = now + timedelta(days=days_to_new)
-        events.append(
-            {
-                "type": "New Moon",
-                "date": new_moon_date.strftime("%Y-%m-%d"),
-                "emoji": "🌑",
-                "days_away": round(days_to_new, 1),
-                "sign": estimate_moon_sign(new_moon_date),
-            }
-        )
-
-    # Find next Full Moon
-    days_to_full = (LUNAR_CYCLE_DAYS / 2) - cycle_position
-    if days_to_full < 0:
-        days_to_full += LUNAR_CYCLE_DAYS
-
-    if days_to_full <= days:
-        full_moon_date = now + timedelta(days=days_to_full)
-        events.append(
-            {
-                "type": "Full Moon",
-                "date": full_moon_date.strftime("%Y-%m-%d"),
-                "emoji": "🌕",
-                "days_away": round(days_to_full, 1),
-                "sign": estimate_moon_sign(full_moon_date),
-            }
-        )
-
-    # The iOS app requires phase and description on every event.
-    for event in events:
-        event["phase"] = event["type"]
-        event["description"] = (
-            f"{event['type']} in {event['sign']}: "
-            f"{_UPCOMING_EVENT_MEANING[event['type']]}"
-        )
+    for kind, target_angle, emoji in (
+        ("New Moon", 0.0, "🌑"),
+        ("Full Moon", 180.0, "🌕"),
+    ):
+        search_from = now
+        for _ in range(6):  # more than enough for the 90-day maximum
+            moment = next_phase_moment(target_angle, search_from)
+            days_away = (moment - now).total_seconds() / (24 * 3600)
+            if days_away > days:
+                break
+            sign = estimate_moon_sign(moment)
+            events.append(
+                {
+                    "type": kind,
+                    "date": moment.strftime("%Y-%m-%d"),
+                    "datetime": moment.replace(tzinfo=timezone.utc).isoformat(
+                        timespec="minutes"
+                    ),
+                    "emoji": emoji,
+                    "days_away": round(days_away, 1),
+                    "sign": sign,
+                    # The iOS app requires phase and description on every event.
+                    "phase": kind,
+                    "description": (
+                        f"{kind} in {sign}: {_UPCOMING_EVENT_MEANING[kind]}"
+                    ),
+                }
+            )
+            search_from = moment + timedelta(days=1)
 
     # Sort by days away
     events.sort(key=lambda x: x["days_away"])
@@ -584,7 +615,7 @@ def get_moon_phase_summary(
     """
     Get complete moon phase summary with rituals for current phase.
     """
-    now = datetime.now()
+    now = _now_utc()
     phase = calculate_moon_phase(now)
     moon_sign = estimate_moon_sign(now)
     upcoming = get_upcoming_moon_events(30)

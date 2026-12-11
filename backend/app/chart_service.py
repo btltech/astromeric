@@ -324,8 +324,8 @@ def build_progressed_chart(profile: Dict, target_date: Optional[str] = None) -> 
     """
     Secondary progression chart: 1 day after birth = 1 year of life.
 
-    For a person aged N years, the progressed chart is cast for the date
-    DOB + N days. Time of birth is preserved; location is the birth location.
+    For a person aged N years (fractions included), the progressed chart is cast
+    for the birth moment + N days, at the birth location.
     """
 
     dob = datetime.fromisoformat(profile["date_of_birth"]).date()
@@ -334,18 +334,24 @@ def build_progressed_chart(profile: Dict, target_date: Optional[str] = None) -> 
         if target_date
         else datetime.now().date()
     )
-    # Use Julian year (365.25 days) so leap years don't accumulate ~1-day drift per 4 years.
-    age_years = int((ref_date - dob).days / 365.25)
-    progressed_date = dob + timedelta(days=age_years)
+    # Day-for-a-year: the progressed moment is the birth moment plus one day per
+    # year of age, fractions included. Whole years only would hold the chart
+    # still between birthdays and leave the progressed Moon (about a degree a
+    # month) up to 13 degrees behind. Julian years (365.25 days) keep leap years
+    # from adding drift.
+    age_years = (ref_date - dob).days / 365.25
+    birth_dt = _parse_datetime(
+        profile["date_of_birth"],
+        profile.get("time_of_birth"),
+        profile.get("timezone", "UTC"),
+    )
+    dt = birth_dt + timedelta(days=age_years)
+    progressed_date = dt.date()
 
     profile_copy = dict(profile)
     profile_copy["date_of_birth"] = progressed_date.isoformat()
+    profile_copy["time_of_birth"] = dt.strftime("%H:%M")
 
-    dt = _parse_datetime(
-        profile_copy["date_of_birth"],
-        profile_copy.get("time_of_birth"),
-        profile_copy.get("timezone", "UTC"),
-    )
     chart = _build_chart(dt, profile_copy, chart_type="progressed")
     chart["metadata"]["progressed_date"] = progressed_date.isoformat()
     chart["metadata"]["natal_date"] = profile["date_of_birth"]
@@ -353,7 +359,7 @@ def build_progressed_chart(profile: Dict, target_date: Optional[str] = None) -> 
     # The iOS Progressions screen requires target_date; without it the whole
     # response fails to decode.
     chart["metadata"]["target_date"] = ref_date.isoformat()
-    chart["metadata"]["age_years"] = age_years
+    chart["metadata"]["age_years"] = round(age_years, 2)
     return chart
 
 

@@ -242,7 +242,9 @@ def build_astro_context(
     try:
         from .astrology import get_element, get_zodiac_sign
 
-        natal_sun = get_zodiac_sign(dob)
+        natal_sun = get_zodiac_sign(
+            dob, time_of_birth, _profile_get(profile, "timezone")
+        )
         dominant_element = get_element(natal_sun)
     except Exception:
         try:

@@ -288,7 +288,12 @@ async def get_cosmic_guidance(
                 {
                     "title": "Profile",
                     "highlights": [
-                        f"Sun sign: {get_zodiac_sign(effective_profile.date_of_birth)}"
+                        "Sun sign: "
+                        + get_zodiac_sign(
+                            effective_profile.date_of_birth,
+                            getattr(effective_profile, "time_of_birth", None),
+                            getattr(effective_profile, "timezone", None),
+                        )
                     ],
                 }
             )
