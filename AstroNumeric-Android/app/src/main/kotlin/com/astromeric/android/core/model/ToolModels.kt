@@ -342,7 +342,8 @@ fun AppProfile.toTimingAdviceRequest(activity: TimingActivity): TimingAdviceRequ
     )
 
 fun TimingAdvicePayload.toToolResult(activity: TimingActivity): TimingToolResult {
-    val primaryDay = if (todayIsBest == false && bestUpcoming != null) bestUpcoming else today
+    // The score and windows are today's; the advice line names any better day.
+    val primaryDay = today
     val dedupedTips = linkedSetOf<String>()
 
     advice?.takeIf { it.isNotBlank() }?.let(dedupedTips::add)

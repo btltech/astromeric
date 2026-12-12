@@ -407,6 +407,13 @@ interface AstroApiService {
         @Body request: ForecastRequest,
     ): V2ApiResponse<DailyForecastData>
 
+    /** scope is "daily", "weekly" or "monthly"; each has its own route. */
+    @POST("v2/forecasts/{scope}")
+    suspend fun fetchScopedForecast(
+        @Path("scope") scope: String,
+        @Body request: ForecastRequest,
+    ): V2ApiResponse<DailyForecastData>
+
     @POST("v2/charts/natal")
     suspend fun fetchNatalChart(
         @Body request: NatalChartRequest,
@@ -879,10 +886,13 @@ class AstroRemoteDataSource(
                 java.time.LocalDate.now().plusDays(dateOffset.toLong())
                     .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
             }
-            apiService.fetchDailyForecast(
+            // The daily route ignores the scope field, so ask the scope's own route.
+            val route = scope.takeIf { it in setOf("daily", "weekly", "monthly") } ?: "daily"
+            apiService.fetchScopedForecast(
+                route,
                 ForecastRequest(
                     profile = profile.toPayload(),
-                    scope = scope,
+                    scope = route,
                     tone = tone,
                     date = date,
                 )

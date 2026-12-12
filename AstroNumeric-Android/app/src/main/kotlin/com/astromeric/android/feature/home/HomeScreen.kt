@@ -60,6 +60,7 @@ import com.astromeric.android.core.model.zodiacSignName
 import com.astromeric.android.core.ui.PremiumBentoCard
 import com.astromeric.android.core.ui.PremiumHeroCard
 import com.astromeric.android.core.ui.scaleReveal
+import com.astromeric.android.core.model.outOfTen
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -223,7 +224,7 @@ fun HomeScreen(
                 DashboardMetricCard(
                     label = stringResource(R.string.home_metric_forecast),
                     value = when {
-                        selectedProfile.canRequestForecast && dailyForecast?.overallScore != null -> "${(dailyForecast?.overallScore?.times(100) ?: 0f).toInt()}%"
+                        selectedProfile.canRequestForecast && dailyForecast?.overallScore != null -> outOfTen(dailyForecast?.overallScore ?: 0f)
                         selectedProfile.canRequestForecast -> stringResource(R.string.home_metric_forecast_syncing)
                         else -> stringResource(R.string.home_metric_forecast_needs_time)
                     },
@@ -419,7 +420,7 @@ fun HomeScreen(
                         dailyForecast?.overallScore?.let { score ->
                             AssistChip(
                                 onClick = {},
-                                label = { Text(stringResource(R.string.home_forecast_overall_score, (score * 100).toInt())) },
+                                label = { Text(stringResource(R.string.home_forecast_overall_score, outOfTen(score))) },
                             )
                         }
                         dailyForecast?.sections?.take(2)?.forEach { section ->
@@ -489,7 +490,7 @@ private fun HomeBentoGrid(
                 ?: stringResource(R.string.home_bento_daily_reading_body),
             icon = "☀",
             badge = dailyForecast?.overallScore?.let {
-                stringResource(R.string.home_bento_daily_reading_badge, (it * 100).toInt())
+                stringResource(R.string.home_bento_daily_reading_badge, outOfTen(it))
             } ?: stringResource(R.string.home_bento_daily_reading_badge_fallback),
             minHeight = 132,
             onClick = onOpenReading,
@@ -743,7 +744,7 @@ private fun ForecastSectionCard(section: ForecastSectionData) {
                 val topTopics = section.topics.entries.sortedByDescending { it.value }.take(3)
                 topTopics.forEach { topic ->
                     Text(
-                        text = "${topic.key}: ${(topic.value * 100).toInt()}%",
+                        text = topic.key.replace('_', ' ').replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -61,6 +61,7 @@ import kotlinx.coroutines.coroutineScope
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.astromeric.android.core.model.outOfTen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -225,13 +226,13 @@ fun WeeklyVibeScreen(
                             ) {
                                 Text(stringResource(R.string.reading_scope_this_week), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    "${(score * 100).toInt()}%",
+                                    outOfTen(score),
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                             LinearProgressIndicator(
-                                progress = { score.coerceIn(0f, 1f) },
+                                progress = { (score / 10f).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -381,7 +382,7 @@ private fun buildWeeklyVibeShareText(
         )
     }
     forecast.overallScore?.let { score ->
-        appendLine(context.getString(R.string.weekly_vibe_share_score, (score * 100).toInt()))
+        appendLine(context.getString(R.string.weekly_vibe_share_score, outOfTen(score)))
     }
     appendLine()
     forecast.sections.take(5).forEach { section ->

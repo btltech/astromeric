@@ -25,6 +25,7 @@ import com.astromeric.android.core.model.RelationshipTimelineData
 import com.astromeric.android.core.model.RelationshipTimingData
 import com.astromeric.android.core.model.RelationshipVenusStatusData
 import com.astromeric.android.core.model.displayName
+import com.astromeric.android.core.model.asBullets
 
 @Composable
 internal fun RelationshipOutlookSection(
@@ -119,7 +120,7 @@ private fun RelationshipTimingSummary(timing: RelationshipTimingData) {
         Text(text = warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (timing.recommendations.isNotEmpty()) {
-        Text(text = stringResource(R.string.relationships_timing_cues, timing.recommendations.take(2).joinToString()), style = MaterialTheme.typography.bodyMedium)
+        Text(text = stringResource(R.string.relationships_timing_cues, timing.recommendations.take(2).asBullets()), style = MaterialTheme.typography.bodyMedium)
     }
     if (timing.factors.isNotEmpty()) {
         Text(text = stringResource(R.string.relationships_key_factors_title), style = MaterialTheme.typography.titleSmall)
@@ -127,7 +128,7 @@ private fun RelationshipTimingSummary(timing: RelationshipTimingData) {
     }
     if (timing.warnings.isNotEmpty()) {
         Text(
-            text = stringResource(R.string.relationships_watchouts, timing.warnings.take(2).joinToString()),
+            text = stringResource(R.string.relationships_watchouts, timing.warnings.take(2).asBullets()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

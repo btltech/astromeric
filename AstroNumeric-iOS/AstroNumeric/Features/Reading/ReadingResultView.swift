@@ -189,14 +189,10 @@ struct ReadingResultView: View {
                             .foregroundStyle(Color.accentPrimary)
 
                         ForEach(topTopics(for: section), id: \.key) { topic in
-                            HStack {
-                                Text(displayTopicName(topic.key))
-                                    .font(.caption)
-                                Spacer()
-                                Text(topicWeightLabel(topic.value))
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(Color.textSecondary)
-                            }
+                            // Topic values are relative weights, not percentages,
+                            // so only their order is shown.
+                            Text(displayTopicName(topic.key))
+                                .font(.caption)
                         }
                     }
                 }
@@ -543,12 +539,6 @@ struct ReadingResultView: View {
         key
             .replacingOccurrences(of: "_", with: " ")
             .localizedCapitalized
-    }
-
-    private func topicWeightLabel(_ weight: Float) -> String {
-        let percent = weight <= 1 ? weight * 100 : weight
-        let clamped = max(0, min(percent, 100))
-        return "\(Int(clamped.rounded()))%"
     }
 
     private func birthMonthDay(from dateOfBirth: String) -> (month: Int, day: Int)? {

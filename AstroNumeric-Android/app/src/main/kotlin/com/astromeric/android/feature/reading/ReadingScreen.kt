@@ -72,6 +72,7 @@ import com.astromeric.android.core.ui.MysticModeToggle
 import com.astromeric.android.core.ui.TimeScrubber
 import com.astromeric.android.core.ui.forecastTone
 import java.util.Locale
+import com.astromeric.android.core.model.outOfTen
 
 private enum class ReadingScope(val wireValue: String, @StringRes val labelRes: Int) {
     DAILY("daily", R.string.reading_scope_today),
@@ -282,13 +283,13 @@ fun ReadingScreen(
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "${(score * 100).toInt()}%",
+                                text = outOfTen(score),
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
                         LinearProgressIndicator(
-                            progress = { score.coerceIn(0f, 1f) },
+                            progress = { (score / 10f).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (isLoading) {
@@ -439,7 +440,7 @@ private fun ReadingSectionCard(section: ForecastSectionData, modifier: Modifier 
                     section.topics.forEach { (topic, score) ->
                         AssistChip(
                             onClick = {},
-                            label = { Text("$topic ${(score * 100).toInt()}%") },
+                            label = { Text(topic.replace('_', ' ').replaceFirstChar { it.uppercase() }) },
                         )
                     }
                 }

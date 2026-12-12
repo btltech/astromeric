@@ -81,8 +81,10 @@ data class AppProfile(
     val canRequestNatalChart: Boolean
         get() = hasCoordinates && hasTimezone
 
+    // Readings work without a birth time (noon is used and the rising sign is
+    // left out), the same as on iOS and the website; only a place is needed.
     val canRequestForecast: Boolean
-        get() = canRequestNatalChart && hasBirthTime
+        get() = canRequestNatalChart
 
     val dataQuality: DataQuality
         get() {

@@ -690,7 +690,7 @@ fun ProfileListScreen(
                         },
                     )
                     Text(
-                        text = "This build stays dark-first and local-first while sharing the same backend contract as iOS.",
+                        text = "Your profiles stay on this device unless you choose to sync them.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

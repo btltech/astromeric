@@ -41,6 +41,7 @@ import com.astromeric.android.core.model.fallbackLunarGuidance
 import com.astromeric.android.core.model.normalizeMoonPhaseKey
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.astromeric.android.core.model.percentOf
 
 private const val AllHabitCategories = "all"
 
@@ -102,9 +103,8 @@ fun HabitsScreen(
     val completedTodayCount = visibleHabits.count { it.isCompletedToday }
     val averageCompletionRate = visibleHabits
         .takeIf { it.isNotEmpty() }
-        ?.map { it.completionRate }
+        ?.map { percentOf(it.completionRate) }
         ?.average()
-        ?.times(100)
         ?.roundToInt()
         ?: 0
 
@@ -459,7 +459,7 @@ private fun HabitCard(
     onToggle: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val completionPercent = (habit.completionRate * 100).roundToInt()
+    val completionPercent = percentOf(habit.completionRate)
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
