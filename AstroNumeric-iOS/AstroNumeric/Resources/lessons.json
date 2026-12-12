@@ -19,6 +19,33 @@
       "astro-2",
       "astro-3",
       "zodiac-1"
+    ],
+    "takeaways": [
+      "Astrology reads the Sun, Moon and planets as a language of symbols.",
+      "Planets say what, signs say how, houses say where, aspects say with what else.",
+      "Use readings as questions for reflection, not as verdicts."
+    ],
+    "quiz": [
+      {
+        "question": "What does a sign describe?",
+        "options": [
+          "The area of life",
+          "The style a planet works in",
+          "The angle between two planets"
+        ],
+        "answer": 1,
+        "explanation": "Signs describe style. Houses describe the area of life; aspects are angles."
+      },
+      {
+        "question": "Which is the best way to use a reading?",
+        "options": [
+          "As a fixed prediction",
+          "As a question to reflect on",
+          "As a replacement for advice"
+        ],
+        "answer": 1,
+        "explanation": "Astrology works best as a prompt for reflection and planning."
+      }
     ]
   },
   {
@@ -41,6 +68,33 @@
       "astro-3",
       "astro-4",
       "zodiac-2"
+    ],
+    "takeaways": [
+      "A birth chart is a map of the sky at the moment and place you were born.",
+      "You need your birth date, birth time and birthplace to draw it fully.",
+      "Start reading with your Big Three: Sun, Moon and Rising."
+    ],
+    "quiz": [
+      {
+        "question": "What does AstroNumeric use when no birth time is given?",
+        "options": [
+          "Midnight",
+          "12:00 noon",
+          "Sunrise"
+        ],
+        "answer": 1,
+        "explanation": "Without a birth time the app assumes noon and marks the time-dependent parts as estimated."
+      },
+      {
+        "question": "Which three placements make up the Big Three?",
+        "options": [
+          "Sun, Moon and Rising",
+          "Sun, Venus and Mars",
+          "Moon, Saturn and Midheaven"
+        ],
+        "answer": 0,
+        "explanation": "Sun (core self), Moon (emotional needs) and Rising (how you meet the world)."
+      }
     ]
   },
   {
@@ -64,6 +118,33 @@
       "astro-2",
       "astro-4",
       "zodiac-1"
+    ],
+    "takeaways": [
+      "Each planet stands for a part of you: a need, a drive or a way of working.",
+      "The personal planets (Sun to Mars) move fast; the outer planets move slowly.",
+      "Retrograde means a planet looks like it moves backwards from Earth."
+    ],
+    "quiz": [
+      {
+        "question": "Which planet is linked with drive and courage?",
+        "options": [
+          "Venus",
+          "Mars",
+          "Neptune"
+        ],
+        "answer": 1,
+        "explanation": "Mars is drive, courage and how you go after what you want."
+      },
+      {
+        "question": "Which planet rules Cancer?",
+        "options": [
+          "The Moon",
+          "The Sun",
+          "Saturn"
+        ],
+        "answer": 0,
+        "explanation": "The Moon rules Cancer; the Sun rules Leo."
+      }
     ]
   },
   {
@@ -87,6 +168,33 @@
       "astro-2",
       "astro-7",
       "astro-3"
+    ],
+    "takeaways": [
+      "Houses are the areas of life where a planet's energy shows up.",
+      "They come from the Earth's daily spin, so they depend on birth time.",
+      "Empty houses are normal; read them through the sign on the cusp and its ruler."
+    ],
+    "quiz": [
+      {
+        "question": "Which house is about career and public role?",
+        "options": [
+          "4th",
+          "7th",
+          "10th"
+        ],
+        "answer": 2,
+        "explanation": "The 10th house, which begins at the Midheaven, is career and reputation."
+      },
+      {
+        "question": "You have no planets in your 2nd house. What does that mean?",
+        "options": [
+          "You will have no money",
+          "Nothing unusual; read the sign on the cusp and its ruler",
+          "Your chart is wrong"
+        ],
+        "answer": 1,
+        "explanation": "Ten planets in twelve houses means some houses are always empty."
+      }
     ]
   },
   {
@@ -110,6 +218,33 @@
       "astro-3",
       "astro-2",
       "zodiac-3"
+    ],
+    "takeaways": [
+      "An aspect is an angle between two planets, read as a conversation.",
+      "The orb is how far from exact the angle is; a tighter orb is stronger.",
+      "The planets involved matter as much as whether the angle is easy or hard."
+    ],
+    "quiz": [
+      {
+        "question": "Which aspect is 90 degrees?",
+        "options": [
+          "Trine",
+          "Square",
+          "Sextile"
+        ],
+        "answer": 1,
+        "explanation": "A square is 90 degrees, three signs apart, and is read as tension."
+      },
+      {
+        "question": "Which orb gives the stronger aspect?",
+        "options": [
+          "1°",
+          "6°",
+          "Orb does not matter"
+        ],
+        "answer": 0,
+        "explanation": "The closer to exact, the stronger the aspect is usually thought to be."
+      }
     ]
   },
   {
@@ -133,6 +268,33 @@
       "astro-5",
       "astro-3",
       "num-3"
+    ],
+    "takeaways": [
+      "A transit is where a planet is now, compared with your birth chart.",
+      "Slow transits set big themes; fast transits help with day-to-day planning.",
+      "Ages like the Saturn Return (about 29) are shared by everyone."
+    ],
+    "quiz": [
+      {
+        "question": "How often does the Moon change sign?",
+        "options": [
+          "Every couple of days",
+          "Every month",
+          "Every year"
+        ],
+        "answer": 0,
+        "explanation": "The Moon moves about 13 degrees a day and changes sign every two to three days."
+      },
+      {
+        "question": "Which transits are best for big-picture themes?",
+        "options": [
+          "Moon transits",
+          "Slow transits, like Saturn or Pluto",
+          "Mercury transits"
+        ],
+        "answer": 1,
+        "explanation": "Slow planets stay in place for months or years, so they describe longer chapters."
+      }
     ]
   },
   {
@@ -155,6 +317,128 @@
       "astro-4",
       "zodiac-2",
       "astro-2"
+    ],
+    "takeaways": [
+      "All twelve signs rise over the horizon in a day, so the time changes your Rising sign.",
+      "Birth time sets the Rising sign, Midheaven, houses and the Moon's exact place.",
+      "Without a time, treat the Rising sign and houses as estimates."
+    ],
+    "quiz": [
+      {
+        "question": "Which of these does the birth time most change?",
+        "options": [
+          "Your Sun sign",
+          "Your Rising sign",
+          "Your Life Path"
+        ],
+        "answer": 1,
+        "explanation": "A new sign rises about every two hours, so a few hours can change the Rising sign."
+      },
+      {
+        "question": "Where can you look for a lost birth time?",
+        "options": [
+          "A birth certificate or hospital record",
+          "Your passport photo",
+          "Your star sign"
+        ],
+        "answer": 0,
+        "explanation": "Birth certificates, hospital records and family papers often have the time."
+      }
+    ]
+  },
+  {
+    "id": "astro-8",
+    "title": "Synastry and Composite Charts",
+    "description": "Two ways astrologers compare charts: synastry, which shows how two people affect each other, and the composite, a chart for the relationship itself.",
+    "category": "astrology",
+    "difficulty": "intermediate",
+    "duration_minutes": 3,
+    "content": "## Two ways to compare charts\n\nWhen astrologers look at a relationship, they usually use two methods. Synastry lays one person's chart over the other's to see how their planets talk to each other. The composite blends both charts into a single chart that describes the relationship as its own thing.\n\n## Synastry: how you affect each other\n\nIn synastry you look for aspects between one person's planets and the other's. The same angles apply as in a single chart: conjunction, sextile, square, trine and opposition, each with an orb.\n\nSome contacts carry more weight than others:\n\n• Sun and Moon: one person's core self meets the other's emotional needs. A classic sign of feeling understood.\n• Venus and Mars: attraction, chemistry and how affection is shown.\n• Mercury contacts: how easily you talk and follow each other's thinking.\n• Saturn contacts: commitment and staying power, and sometimes heaviness or criticism.\n• Moon and Moon: whether your emotional rhythms feel in step.\n\nEasy aspects bring ease. Hard aspects bring friction, but also spark and growth. A pairing made only of trines can feel comfortable but drift; a few squares often keep things alive.\n\nA short worked example. Say one person has the Moon at 12 degrees Cancer and the other has the Sun at 14 degrees Cancer. That is a conjunction with a 2 degree orb: one person's core self sits right on the other's emotional needs, which often feels like instant familiarity. If the same pair also has Mars square Mars, they may handle conflict in different styles, one pushing ahead while the other digs in. Both contacts are part of the picture.\n\nAstrologers also look at house overlays: where one person's planets land in the other's houses. If one person's Venus falls in the other's 7th house of partnership, the second person may feel the first is a natural partner. House overlays need both birth times.\n\n## The composite: the relationship as its own chart\n\nA composite chart takes the midpoint of each pair of planets. If one person's Sun is at 10 degrees Aries and the other's is at 10 degrees Gemini, the composite Sun sits halfway between them, at 10 degrees Taurus. The same is done for the Moon, Venus and every other planet.\n\nThe result is read like a birth chart for \"us\". The composite Sun describes what the relationship is for, the composite Moon what it needs to feel safe, and the composite Venus how affection flows within it.\n\nBecause the composite is built from midpoints, it can show patterns neither person has alone. If one person's Sun is at 10 degrees Cancer and the other's is at 10 degrees Virgo, the composite Sun falls at 10 degrees Leo, even though neither of them is a Leo. That might describe a relationship that brings out warmth, play and a wish to be seen together.\n\n## How the score fits in\n\nAstroNumeric's compatibility score is built from the synastry contacts between your charts, the mix of your elements and how your Life Path numbers relate. The strengths and challenges listed under the score are the strongest of those contacts, written out in plain words.\n\n## Use it with care\n\nA chart comparison is a conversation starter, not a verdict. No contact dooms a relationship or guarantees one. It is also worth asking before using someone else's birth details. The charts describe the raw material; what two people build with it is up to them. A challenging comparison can still become a strong relationship through understanding, and an easy one still needs effort.\n\n## Try it in AstroNumeric\n\nOpen Compatibility to compare two profiles. In the Charts tab, the advanced charts include Synastry and Composite for a closer look.",
+    "keywords": [
+      "synastry",
+      "composite",
+      "compatibility",
+      "relationships",
+      "midpoints"
+    ],
+    "related_modules": [
+      "zodiac-3",
+      "astro-5"
+    ],
+    "takeaways": [
+      "Synastry shows how two people's planets interact; the composite is a chart for the relationship.",
+      "Sun–Moon, Venus–Mars, Mercury and Saturn contacts carry the most weight.",
+      "Hard aspects add friction but also spark; no contact decides a relationship."
+    ],
+    "quiz": [
+      {
+        "question": "How is a composite chart made?",
+        "options": [
+          "From the midpoint of each pair of planets",
+          "From the older person's chart",
+          "From today's sky"
+        ],
+        "answer": 0,
+        "explanation": "Each composite planet sits halfway between the two people's planets."
+      },
+      {
+        "question": "Which contact is most linked with attraction and chemistry?",
+        "options": [
+          "Venus and Mars",
+          "Saturn and Saturn",
+          "Mercury and Jupiter"
+        ],
+        "answer": 0,
+        "explanation": "Venus and Mars contacts describe attraction and how affection is shown."
+      }
+    ]
+  },
+  {
+    "id": "astro-9",
+    "title": "How AstroNumeric Scores Work",
+    "description": "What the scores out of 10 and the percentages mean, why different scores can disagree, and how data quality and estimated parts affect your results.",
+    "category": "astrology",
+    "difficulty": "beginner",
+    "duration_minutes": 3,
+    "content": "## Scores are summaries\n\nEvery score in AstroNumeric is a short summary of a longer calculation. The words around it, the themes, transits and advice, are where the meaning is. Read the score as a quick signal of how much the sky is helping or pushing back, then read the text.\n\n## Forecasts out of 10\n\nDaily, weekly and monthly readings each give an overall energy score out of 10. It is built from the transits to your birth chart and your numerology cycle for that period.\n\n• Around 5 is an ordinary day: some support, some friction.\n• Around 7 or more means the sky is broadly on your side.\n• Around 3 or less means more friction: a day to go gently and avoid forcing things.\n\nA low score is not a bad day. It can be a good day for rest, review or quiet work.\n\nHere is how that might look over three days: Monday 5.2, Tuesday 6.8, Wednesday 4.1. Tuesday is the day to schedule a hard conversation or launch something; Wednesday might be the day to catch up on admin and get an early night. The text for Wednesday says why, perhaps because the Moon is making a difficult angle to your Saturn.\n\n## Percentages\n\nSome screens use percentages instead.\n\n• Weekly Pulse shows each day's forecast score as a percentage, so 6 out of 10 shows as 60%.\n• Timing scores show how well a moment suits one activity, from the planetary hour, the Moon and your transits. A day can score well for a meeting and poorly for a date. Timing percentages are not on the same scale as the reading: an 80% window means that moment suits the activity well, not that the whole day is an 8 out of 10.\n• Compatibility scores run from 0 to 100. Most pairs land in the 60s and 70s; higher means more natural ease, lower means more friction to work with.\n\n## Why scores can differ\n\n• Daily, weekly and monthly scores look at different periods, so they rarely match.\n• Timing scores are for one activity at a time.\n• Changing your birth time can change your Moon, Rising sign and houses, and so your scores.\n• Forecasts are worked out for local noon of the day, so they describe the day as a whole rather than one moment.\n\n## Data quality and estimated parts\n\nEach profile shows how complete its birth data is: Full Data (date, exact time and place), No Birth Time (date and place) or Date Only. Without a birth time the app uses noon and marks the Rising sign, the houses and anything that depends on them as estimated. If the Moon changed sign on your birthday, that is marked too. Your Sun sign, the planets' signs and your numerology stay accurate. You can add or correct a birth time in Profile at any time, and your readings update.\n\n## Use scores well\n\nTools marked Calculated come straight from astronomy or numerology maths. Interpretive tools, such as Tarot and affirmations, are prompts for reflection. Both can be useful; it helps to know which you are reading.\n\nNotice patterns over a few weeks rather than reacting to a single number. Over a month or two, many people find their own patterns: which kinds of days suit them, and which scores tend to match how they actually feel. If a low-scoring day went well, that is worth noting in your journal too.\n\n## Try it in AstroNumeric\n\nOpen today's reading from Home and compare the overall score with Weekly Pulse. Then open Timing and try two different activities to see how the score changes.",
+    "keywords": [
+      "scores",
+      "forecast",
+      "percentage",
+      "data quality",
+      "estimated",
+      "compatibility"
+    ],
+    "related_modules": [
+      "astro-7",
+      "astro-6"
+    ],
+    "takeaways": [
+      "Forecasts score out of 10; about 5 is an ordinary day.",
+      "Weekly Pulse, timing and compatibility use percentages.",
+      "Without a birth time, the Rising sign and houses are estimated."
+    ],
+    "quiz": [
+      {
+        "question": "A daily reading scores 6 out of 10. What does Weekly Pulse show for that day?",
+        "options": [
+          "6%",
+          "60%",
+          "100%"
+        ],
+        "answer": 1,
+        "explanation": "Weekly Pulse shows the forecast score as a percentage."
+      },
+      {
+        "question": "Why can a day score well for a meeting but poorly for a date?",
+        "options": [
+          "Timing scores are for one activity",
+          "The app is broken",
+          "Scores are random"
+        ],
+        "answer": 0,
+        "explanation": "Each activity is matched to different planets and hours."
+      }
     ]
   },
   {
@@ -177,6 +461,33 @@
       "zodiac-2",
       "zodiac-4",
       "elem-1"
+    ],
+    "takeaways": [
+      "The zodiac is the band of sky the Sun, Moon and planets travel along.",
+      "Each sign has dates, an element, a modality and a ruling planet.",
+      "Sign traits are tendencies, not a personality test."
+    ],
+    "quiz": [
+      {
+        "question": "What is Leo's element?",
+        "options": [
+          "Fire",
+          "Earth",
+          "Water"
+        ],
+        "answer": 0,
+        "explanation": "Aries, Leo and Sagittarius are the fire signs."
+      },
+      {
+        "question": "Which zodiac does AstroNumeric use?",
+        "options": [
+          "Sidereal",
+          "Tropical",
+          "Chinese"
+        ],
+        "answer": 1,
+        "explanation": "The app uses the tropical zodiac, as most Western astrologers do."
+      }
     ]
   },
   {
@@ -199,6 +510,33 @@
       "zodiac-1",
       "astro-2",
       "astro-7"
+    ],
+    "takeaways": [
+      "Sun is your core self, Moon your emotional needs, Rising how you meet the world.",
+      "The Moon moves fast, so it can change sign on your birthday.",
+      "The Rising sign needs a birth time and anchors the houses."
+    ],
+    "quiz": [
+      {
+        "question": "Which sign describes what you need to feel secure?",
+        "options": [
+          "Sun",
+          "Moon",
+          "Rising"
+        ],
+        "answer": 1,
+        "explanation": "The Moon describes emotional needs and comfort."
+      },
+      {
+        "question": "Why does the Rising sign need a birth time?",
+        "options": [
+          "It changes about every two hours",
+          "It changes every year",
+          "It depends on your name"
+        ],
+        "answer": 0,
+        "explanation": "The sign on the eastern horizon changes through the day."
+      }
     ]
   },
   {
@@ -221,6 +559,33 @@
       "zodiac-1",
       "astro-5",
       "elem-1"
+    ],
+    "takeaways": [
+      "Sun signs are a starting point; a full chart comparison says far more.",
+      "The Moon, Venus, Mars, Mercury and Saturn links matter in relationships.",
+      "Use compatibility to start a conversation, not to judge a relationship."
+    ],
+    "quiz": [
+      {
+        "question": "Which planet shows emotional needs in a relationship?",
+        "options": [
+          "Moon",
+          "Mars",
+          "Jupiter"
+        ],
+        "answer": 0,
+        "explanation": "A harmonious Moon link often helps two people feel understood."
+      },
+      {
+        "question": "What is a composite chart?",
+        "options": [
+          "One chart for the relationship itself",
+          "Your chart cast for another city",
+          "A chart of today's sky"
+        ],
+        "answer": 0,
+        "explanation": "A composite blends two charts into one chart for the relationship."
+      }
     ]
   },
   {
@@ -243,6 +608,33 @@
       "zodiac-1",
       "elem-1",
       "astro-5"
+    ],
+    "takeaways": [
+      "Cardinal signs start things, fixed signs keep them going, mutable signs adapt.",
+      "Each modality has one sign of each element.",
+      "Counting modalities in your chart shows how you handle change."
+    ],
+    "quiz": [
+      {
+        "question": "Which is a fixed sign?",
+        "options": [
+          "Aries",
+          "Taurus",
+          "Gemini"
+        ],
+        "answer": 1,
+        "explanation": "Taurus, Leo, Scorpio and Aquarius are fixed."
+      },
+      {
+        "question": "What are mutable signs good at?",
+        "options": [
+          "Starting projects",
+          "Adapting and adjusting",
+          "Holding a steady course"
+        ],
+        "answer": 1,
+        "explanation": "Mutable signs come at the end of each season and adapt."
+      }
     ]
   },
   {
@@ -265,6 +657,33 @@
       "elem-3",
       "zodiac-1",
       "zodiac-4"
+    ],
+    "takeaways": [
+      "Fire is energy, enthusiasm and action.",
+      "Aries starts, Leo sustains and Sagittarius explores.",
+      "Lots of fire or very little is a pattern to understand, not a flaw."
+    ],
+    "quiz": [
+      {
+        "question": "Which fire sign is mutable?",
+        "options": [
+          "Aries",
+          "Leo",
+          "Sagittarius"
+        ],
+        "answer": 2,
+        "explanation": "Sagittarius is mutable fire, ruled by Jupiter."
+      },
+      {
+        "question": "Which planet rules Leo?",
+        "options": [
+          "Mars",
+          "The Sun",
+          "Jupiter"
+        ],
+        "answer": 1,
+        "explanation": "Leo, fixed fire, is ruled by the Sun."
+      }
     ]
   },
   {
@@ -287,6 +706,33 @@
       "elem-4",
       "zodiac-1",
       "zodiac-4"
+    ],
+    "takeaways": [
+      "Earth is practical, steady and focused on what is real.",
+      "Taurus sustains, Virgo refines and Capricorn builds.",
+      "Little earth often means living more in ideas or feelings."
+    ],
+    "quiz": [
+      {
+        "question": "Which earth sign is cardinal?",
+        "options": [
+          "Taurus",
+          "Virgo",
+          "Capricorn"
+        ],
+        "answer": 2,
+        "explanation": "Capricorn is cardinal earth, ruled by Saturn."
+      },
+      {
+        "question": "Which planet rules Virgo?",
+        "options": [
+          "Mercury",
+          "Venus",
+          "Saturn"
+        ],
+        "answer": 0,
+        "explanation": "Virgo, mutable earth, is ruled by Mercury."
+      }
     ]
   },
   {
@@ -309,6 +755,33 @@
       "elem-1",
       "zodiac-1",
       "zodiac-4"
+    ],
+    "takeaways": [
+      "Air is ideas, words and connection.",
+      "Gemini adapts, Libra balances and Aquarius holds to its ideals.",
+      "Little air often means a more instinctive, hands-on style."
+    ],
+    "quiz": [
+      {
+        "question": "Which air sign is fixed?",
+        "options": [
+          "Gemini",
+          "Libra",
+          "Aquarius"
+        ],
+        "answer": 2,
+        "explanation": "Aquarius is fixed air."
+      },
+      {
+        "question": "Which planet rules Libra?",
+        "options": [
+          "Venus",
+          "Mercury",
+          "Uranus"
+        ],
+        "answer": 0,
+        "explanation": "Libra, cardinal air, is ruled by Venus."
+      }
     ]
   },
   {
@@ -331,6 +804,33 @@
       "elem-2",
       "zodiac-1",
       "zodiac-4"
+    ],
+    "takeaways": [
+      "Water is feeling, intuition and emotional depth.",
+      "Cancer cares, Scorpio goes deep and Pisces flows.",
+      "Little water often means a more practical or logical style."
+    ],
+    "quiz": [
+      {
+        "question": "Which water sign is cardinal?",
+        "options": [
+          "Cancer",
+          "Scorpio",
+          "Pisces"
+        ],
+        "answer": 0,
+        "explanation": "Cancer is cardinal water, ruled by the Moon."
+      },
+      {
+        "question": "Which planet rules Pisces in modern astrology?",
+        "options": [
+          "Neptune",
+          "Pluto",
+          "The Moon"
+        ],
+        "answer": 0,
+        "explanation": "Pisces is ruled by Neptune in modern astrology."
+      }
     ]
   },
   {
@@ -353,6 +853,33 @@
       "num-2",
       "num-4",
       "num-6"
+    ],
+    "takeaways": [
+      "Numerology links numbers with qualities and themes.",
+      "Most numbers are reduced to one digit by adding the digits.",
+      "11, 22 and 33 are master numbers and are kept as they are."
+    ],
+    "quiz": [
+      {
+        "question": "What does 28 reduce to?",
+        "options": [
+          "1",
+          "10",
+          "8"
+        ],
+        "answer": 0,
+        "explanation": "2 + 8 = 10, then 1 + 0 = 1."
+      },
+      {
+        "question": "Which number is linked with change and freedom?",
+        "options": [
+          "4",
+          "5",
+          "6"
+        ],
+        "answer": 1,
+        "explanation": "5 is change, freedom, curiosity and variety."
+      }
     ]
   },
   {
@@ -375,6 +902,33 @@
       "num-1",
       "num-5",
       "num-7"
+    ],
+    "takeaways": [
+      "Your Life Path comes from your full birth date.",
+      "Reduce the month, day and year separately, then add and reduce again.",
+      "Master numbers 11, 22 and 33 are kept when they are the final total."
+    ],
+    "quiz": [
+      {
+        "question": "What is the Life Path for 15 June 1990?",
+        "options": [
+          "4",
+          "13",
+          "6"
+        ],
+        "answer": 0,
+        "explanation": "6 + 6 + 1 = 13, and 1 + 3 = 4."
+      },
+      {
+        "question": "Which Life Path is called the master builder?",
+        "options": [
+          "11",
+          "22",
+          "33"
+        ],
+        "answer": 1,
+        "explanation": "22 is built on 4 and is often called the master builder."
+      }
     ]
   },
   {
@@ -397,6 +951,33 @@
       "num-2",
       "num-7",
       "astro-6"
+    ],
+    "takeaways": [
+      "Personal Year = birth month + birth day + current year, reduced.",
+      "Personal Years run in a nine-year cycle from 1 to 9.",
+      "Personal Month and Day add the calendar month and day on top."
+    ],
+    "quiz": [
+      {
+        "question": "Which Personal Year is about beginnings?",
+        "options": [
+          "1",
+          "5",
+          "9"
+        ],
+        "answer": 0,
+        "explanation": "Year 1 starts the nine-year cycle."
+      },
+      {
+        "question": "Which Personal Year is for finishing and letting go?",
+        "options": [
+          "4",
+          "7",
+          "9"
+        ],
+        "answer": 2,
+        "explanation": "Year 9 completes the cycle before a new Year 1."
+      }
     ]
   },
   {
@@ -420,6 +1001,33 @@
       "num-1",
       "num-6",
       "num-5"
+    ],
+    "takeaways": [
+      "Expression uses every letter of your name, Soul Urge the vowels, Personality the consonants.",
+      "In the Pythagorean chart, A, J and S are 1, and so on to 9.",
+      "Vowel total plus consonant total always equals the full-name total."
+    ],
+    "quiz": [
+      {
+        "question": "Which number comes from the vowels in your name?",
+        "options": [
+          "Expression",
+          "Soul Urge",
+          "Personality"
+        ],
+        "answer": 1,
+        "explanation": "Soul Urge, or Heart's Desire, uses the vowels."
+      },
+      {
+        "question": "In the Pythagorean chart, what is the letter A?",
+        "options": [
+          "1",
+          "5",
+          "9"
+        ],
+        "answer": 0,
+        "explanation": "A, J and S are 1."
+      }
     ]
   },
   {
@@ -443,6 +1051,33 @@
       "num-2",
       "num-4",
       "num-7"
+    ],
+    "takeaways": [
+      "11, 22 and 33 are master numbers: more potential, more pressure.",
+      "AstroNumeric keeps a master number only when it is a final total.",
+      "13, 14, 16 and 19 on the way to a total are karmic debt numbers."
+    ],
+    "quiz": [
+      {
+        "question": "Which of these is a karmic debt number?",
+        "options": [
+          "12",
+          "14",
+          "22"
+        ],
+        "answer": 1,
+        "explanation": "The karmic debt numbers are 13, 14, 16 and 19."
+      },
+      {
+        "question": "Can a karmic debt number be a final result?",
+        "options": [
+          "Yes",
+          "No, it always reduces further",
+          "Only in Chaldean"
+        ],
+        "answer": 1,
+        "explanation": "13, 14, 16 and 19 always reduce to 4, 5, 7 and 1."
+      }
     ]
   },
   {
@@ -465,6 +1100,33 @@
       "num-4",
       "num-1",
       "num-5"
+    ],
+    "takeaways": [
+      "Pythagorean counts the alphabet from 1 to 9; Chaldean groups letters by sound from 1 to 8.",
+      "The same name can give different numbers in each system.",
+      "Neither system is proven more correct; pick the one that speaks to you."
+    ],
+    "quiz": [
+      {
+        "question": "Which system gives no letter the value 9?",
+        "options": [
+          "Pythagorean",
+          "Chaldean",
+          "Both"
+        ],
+        "answer": 1,
+        "explanation": "The Chaldean chart uses only 1 to 8."
+      },
+      {
+        "question": "What is MARY's Expression number in the Pythagorean system?",
+        "options": [
+          "3",
+          "8",
+          "21"
+        ],
+        "answer": 0,
+        "explanation": "4 + 1 + 9 + 7 = 21, and 2 + 1 = 3."
+      }
     ]
   },
   {
@@ -487,6 +1149,269 @@
       "num-2",
       "num-3",
       "num-5"
+    ],
+    "takeaways": [
+      "Pinnacles are four long chapters of opportunity; challenges are lessons that repeat.",
+      "The First Pinnacle is month + day; it ends at 36 minus your Life Path.",
+      "Challenges are the differences between the parts of your birth date."
+    ],
+    "quiz": [
+      {
+        "question": "How is the First Pinnacle worked out?",
+        "options": [
+          "Month + day",
+          "Day + year",
+          "Month + year"
+        ],
+        "answer": 0,
+        "explanation": "First Pinnacle = month + day, reduced."
+      },
+      {
+        "question": "What does a 0 challenge mean?",
+        "options": [
+          "No lessons at all",
+          "Every lesson is open; the work is choosing",
+          "A master challenge"
+        ],
+        "answer": 1,
+        "explanation": "A 0 challenge means the work is choosing which lesson to take on."
+      }
+    ]
+  },
+  {
+    "id": "time-1",
+    "title": "The Moon's Phases",
+    "description": "The eight phases of the Moon, what each is used for, the Moon's sign, the void-of-course Moon and eclipses.",
+    "category": "timing",
+    "difficulty": "beginner",
+    "duration_minutes": 3,
+    "content": "## Why the Moon changes shape\n\nThe Moon makes no light of its own. It reflects sunlight, and as it travels around the Earth we see more or less of its lit side. One full cycle, from New Moon to New Moon, takes about 29 and a half days.\n\nAt the New Moon the Moon sits between the Earth and the Sun, so it is in the same sign as the Sun and we cannot see it. At the Full Moon it is on the far side of the Earth, opposite the Sun, and fully lit. Everything in between is a step from one to the other.\n\nAstrologers read this cycle as a rhythm of starting, building, peaking and letting go. It is one of the simplest timing tools there is, because you can see it in the sky.\n\n## The eight phases\n\n• New Moon: Sun and Moon together. Read as a time for beginnings, fresh intentions and planting seeds.\n• Waxing Crescent: the first thin sliver. A time for first steps and gathering what you need.\n• First Quarter: half lit, with the Moon a quarter of the way round. Often read as a time for decisions and pushing through obstacles.\n• Waxing Gibbous: almost full. A time to refine, adjust and keep going.\n• Full Moon: Sun and Moon opposite. Things come to light, feelings run high and efforts reach a peak.\n• Waning Gibbous: just past full. A time to share what you have learned and take stock.\n• Last Quarter: half lit again, now shrinking. A time to let go of what is not working.\n• Waning Crescent: the last sliver before the next New Moon. A time to rest, clear space and get ready to begin again.\n\n## The Moon's sign\n\nThe Moon moves through a sign in about two and a half days, so its sign changes far more often than any planet's. The sign colours the mood of those days. A Moon in a fire sign tends to feel lively and impatient, in an earth sign practical, in an air sign sociable and talkative, and in a water sign emotional and inward.\n\nThe phase tells you where you are in the cycle; the sign tells you its flavour. A Full Moon in Taurus and a Full Moon in Sagittarius peak in very different styles.\n\n## The void-of-course Moon\n\nAs the Moon crosses a sign it makes aspects to the planets: conjunctions, sextiles, squares, trines and oppositions. After its last major aspect in a sign, and until it enters the next sign, it is called void of course.\n\nA void-of-course stretch can last a few minutes or more than a day. Traditionally it is a better time for routine work, rest and finishing things than for starting something important, because plans made then are said to go nowhere or change. Many astrologers use it lightly: a reason to double-check, not a reason to stop.\n\n## Eclipses\n\nAn eclipse is a New Moon or Full Moon that happens close to one of the lunar nodes, the two points where the Moon's path crosses the Sun's. A solar eclipse falls on a New Moon and a lunar eclipse on a Full Moon. They come in seasons about six months apart and are read as turning points: endings and beginnings that arrive faster than usual.\n\n## A worked example\n\nIn late March the Sun is in Aries, so the New Moon that month falls in Aries: a classic moment to start something bold. About two weeks later the Full Moon falls in Libra, opposite the Sun in Aries. That Full Moon is often read as a moment to look at the balance between your own needs, the Aries side, and other people's, the Libra side.\n\n## Try it in AstroNumeric\n\nOpen Explore and choose Moon Phase to see today's phase and sign, or Moon Events for the coming New, Full and quarter Moons with exact times. Year Ahead lists the year's eclipses and flags any close to your planets.",
+    "keywords": [
+      "moon",
+      "phases",
+      "new moon",
+      "full moon",
+      "void of course",
+      "eclipse"
+    ],
+    "related_modules": [
+      "astro-6",
+      "time-5"
+    ],
+    "takeaways": [
+      "The Moon cycle runs from New Moon to New Moon in about 29 and a half days.",
+      "New Moons suit beginnings; Full Moons bring things to a peak; waning phases suit letting go.",
+      "A void-of-course Moon is traditionally better for finishing than starting."
+    ],
+    "quiz": [
+      {
+        "question": "Where is the Moon at a Full Moon?",
+        "options": [
+          "In the same sign as the Sun",
+          "Opposite the Sun",
+          "A quarter of the way round"
+        ],
+        "answer": 1,
+        "explanation": "At the Full Moon the Moon is opposite the Sun and fully lit."
+      },
+      {
+        "question": "When is the Moon void of course?",
+        "options": [
+          "After its last major aspect in a sign, until it changes sign",
+          "Whenever it is a New Moon",
+          "During every eclipse"
+        ],
+        "answer": 0,
+        "explanation": "The void runs from the Moon's last major aspect in a sign until it enters the next sign."
+      }
+    ]
+  },
+  {
+    "id": "time-2",
+    "title": "Retrogrades",
+    "description": "What it means when a planet turns retrograde, how often each one does, how to use these periods and what a retrograde planet means in your chart.",
+    "category": "timing",
+    "difficulty": "beginner",
+    "duration_minutes": 3,
+    "content": "## What retrograde means\n\nFrom time to time a planet seems to stop, drift backwards through the zodiac for a while, stop again and then move forwards. This is called retrograde motion. The planet never really reverses. It is an effect of watching from a moving Earth, much like a slower car on the motorway seems to slide backwards as you overtake it.\n\nThe Sun and the Moon never go retrograde. Every planet from Mercury to Pluto does.\n\nThe moment a planet seems to stand still before turning is called a station. It stations retrograde, moves backwards, then stations direct. Astrologers often feel a planet's themes most strongly around its stations, when it lingers on one degree.\n\n## How often each planet turns\n\n• Mercury: about three times a year, for roughly three weeks each time.\n• Venus: about every 18 months, for around six weeks.\n• Mars: about every two years, for around two to two and a half months.\n• Jupiter and Saturn: once a year, for about four months.\n• Uranus, Neptune and Pluto: once a year, for about five months.\n\nBecause the slow planets spend so much of each year retrograde, their retrogrades are felt less sharply than Mercury's, Venus's or Mars's.\n\n## How to read a retrograde\n\nA useful habit is to think of words that start with re: review, revise, repair, reconnect, rethink. A retrograde planet turns its themes inward and backwards.\n\n• Mercury retrograde touches communication, travel, paperwork and technology. Double-check details, back up files and read contracts twice. It is a good time for editing and finishing old work.\n• Venus retrograde touches love, money and what you value. Old relationships and questions about worth can return. Traditionally people hold off on big purchases or dramatic makeovers.\n• Mars retrograde touches drive and conflict. Energy can feel stuck, and old arguments can resurface. It is a time to rethink strategy rather than force things.\n\n## The shadow period\n\nBefore a planet turns retrograde, it first crosses the degree where it will later turn direct. After it turns direct, it passes back over the degree where it went retrograde. These stretches are called the pre-shadow and post-shadow. Some astrologers watch them as a slow start and slow finish to the retrograde itself.\n\n## Retrograde planets in your birth chart\n\nIf a planet was retrograde when you were born, it is marked ℞ in your chart. Almost everyone has at least one, because the outer planets are retrograde for a large part of every year. A retrograde planet in a birth chart is often read as an energy that works in a more inward, reflective or unusual way: a retrograde Mercury might think things through privately before speaking.\n\n## Keep it in proportion\n\nMercury alone is retrograde for nearly a fifth of the year, and life carries on. Treat a retrograde as a prompt to slow down and check, not as a reason to cancel your plans.\n\nHere is a simple way to plan around one. Say Mercury turns retrograde next Tuesday for three weeks and you have a contract to sign. You might sign it before the station or after Mercury turns direct, or, if the timing cannot move, simply read it twice and ask about anything unclear. The same three weeks are a good time to finish a draft, reply to old messages, tidy your files and get back in touch with people you have lost track of. Using the period for work that looks backwards turns it from a nuisance into a useful pause.\n\n## Try it in AstroNumeric\n\nOpen Daily Guide in Explore to see which planets are retrograde today. In your birth chart, planets marked ℞ were retrograde when you were born.",
+    "keywords": [
+      "retrograde",
+      "mercury retrograde",
+      "station",
+      "shadow",
+      "review"
+    ],
+    "related_modules": [
+      "astro-3",
+      "astro-6"
+    ],
+    "takeaways": [
+      "Retrograde motion is an optical effect: the planet only seems to move backwards.",
+      "Use retrogrades to review, revise and repair rather than to start fresh.",
+      "A ℞ planet in your birth chart works in a more inward, reflective way."
+    ],
+    "quiz": [
+      {
+        "question": "Which of these never goes retrograde?",
+        "options": [
+          "Mercury",
+          "The Moon",
+          "Saturn"
+        ],
+        "answer": 1,
+        "explanation": "The Sun and the Moon never go retrograde."
+      },
+      {
+        "question": "How often does Mercury go retrograde?",
+        "options": [
+          "About three times a year",
+          "Once every two years",
+          "Once a decade"
+        ],
+        "answer": 0,
+        "explanation": "Mercury turns retrograde about three times a year, for about three weeks each time."
+      }
+    ]
+  },
+  {
+    "id": "time-3",
+    "title": "Planetary Hours",
+    "description": "An old timing system that gives every hour a ruling planet, how the hours are worked out from sunrise and sunset, and what each hour suits.",
+    "category": "timing",
+    "difficulty": "intermediate",
+    "duration_minutes": 3,
+    "content": "## An old way to time things\n\nPlanetary hours come from ancient and medieval astrology. Each hour of the day is given to one of the seven planets that can be seen without a telescope: Saturn, Jupiter, Mars, the Sun, Venus, Mercury and the Moon. People used them to pick a good hour for a meeting, a journey or a request, and some still do.\n\nThe seven planets are always used in the same order, from the slowest to the fastest as seen from Earth: Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon. This is called the Chaldean order.\n\n## Day hours and night hours\n\nA planetary day starts at sunrise, not at midnight. The time from sunrise to sunset is split into twelve equal day hours, and the time from sunset to the next sunrise into twelve equal night hours.\n\nSo planetary hours are rarely exactly 60 minutes. In summer the day hours are long and the night hours short; in winter it is the other way round. Only near the equinoxes, in March and September, are they all close to an hour.\n\n## Which planet rules which hour\n\nThe first hour after sunrise belongs to the planet of the day:\n\n• Sunday: the Sun\n• Monday: the Moon\n• Tuesday: Mars\n• Wednesday: Mercury\n• Thursday: Jupiter\n• Friday: Venus\n• Saturday: Saturn\n\nEach hour after that takes the next planet in the Chaldean order, going round and round. On a Sunday the first hour is the Sun's, the second Venus's, the third Mercury's, the fourth the Moon's, the fifth Saturn's, and so on. After 24 hours the count lands on the Moon, which is why the next day is Monday. The order of the weekdays comes from this very system.\n\n## What each hour suits\n\n• Sun: being seen, leadership, asking for recognition.\n• Moon: home, family, care and everyday routines.\n• Mercury: writing, calls, study, short trips and paperwork.\n• Venus: love, friendship, art, beauty and making peace.\n• Mars: exercise, competition and bold action; less good for calm talks.\n• Jupiter: growth, teaching, legal matters and asking for favours.\n• Saturn: discipline, structure and long-term plans; traditionally avoided for new starts.\n\n## A worked example\n\nSay it is a Wednesday, with sunrise at 6:00 and sunset at 18:00, so each day hour lasts exactly 60 minutes. The first hour, 6:00 to 7:00, belongs to Mercury. Then come the Moon (7:00 to 8:00), Saturn (8:00 to 9:00), Jupiter (9:00 to 10:00), Mars (10:00 to 11:00), the Sun (11:00 to 12:00), Venus (12:00 to 13:00) and Mercury again (13:00 to 14:00). If you need to send an important email, either Mercury hour fits.\n\nOn a summer day with sunrise at 5:00 and sunset at 21:00, the sixteen hours of daylight are split into twelve, so each day hour lasts 80 minutes.\n\n## How the app uses them\n\nThe Timing Advisor weighs the planetary hour together with the Moon and your own transits, and the Oracle looks at the current hour too. Both use the real sunrise and sunset for your place, so the hours shift through the year just as they should.\n\nPlanetary hours are one input among several. A Mercury hour on a day when the Moon is void of course, or when a hard transit is touching your chart, will not score as well as the same hour on a calmer day. That is why the Timing Advisor gives a score for each window rather than simply listing one planet's hours. If the hour you need is not ideal, the tradition suggests a related planet instead: a Jupiter hour also suits asking for help, and a Venus hour suits most social plans.\n\n## Try it in AstroNumeric\n\nOpen Timing in Explore and pick an activity. The best windows show which planet rules each one.",
+    "keywords": [
+      "planetary hours",
+      "chaldean order",
+      "timing",
+      "sunrise",
+      "weekday"
+    ],
+    "related_modules": [
+      "astro-6",
+      "time-1"
+    ],
+    "takeaways": [
+      "Each hour is ruled by one of the seven visible planets, in the Chaldean order.",
+      "Day hours split sunrise to sunset into twelve; night hours split sunset to sunrise.",
+      "The first hour after sunrise belongs to the planet that rules the weekday."
+    ],
+    "quiz": [
+      {
+        "question": "Which planet rules the first hour after sunrise on a Friday?",
+        "options": [
+          "Venus",
+          "Saturn",
+          "Jupiter"
+        ],
+        "answer": 0,
+        "explanation": "Friday is Venus's day, so its first hour is Venus's."
+      },
+      {
+        "question": "Why are planetary hours rarely exactly 60 minutes?",
+        "options": [
+          "They split daylight and night into twelve parts each",
+          "They follow the clock in Babylon",
+          "They skip the weekend"
+        ],
+        "answer": 0,
+        "explanation": "Daylight and darkness change length through the year, and each is split into twelve."
+      }
+    ]
+  },
+  {
+    "id": "time-4",
+    "title": "Solar Returns and Progressions",
+    "description": "Your personal new year, how to read a solar return chart, and how progressions and solar arcs move your birth chart forward through life.",
+    "category": "timing",
+    "difficulty": "intermediate",
+    "duration_minutes": 3,
+    "content": "## Your personal new year\n\nOnce a year the Sun comes back to the exact degree and minute it held when you were born. That moment is your solar return. It falls within a day or so of your birthday, depending on leap years and where you are.\n\nA chart drawn for that moment is the solar return chart. Astrologers read it as a snapshot of the themes for the year ahead, until the next return.\n\n## Reading a solar return chart\n\nA simple order to follow:\n\n• The house the Sun falls in: the area of life that gets the most focus this year.\n• The Rising sign of the return chart: the tone and style of the year.\n• The Moon's sign and house: what you need to feel settled this year.\n• Planets close to the angles (the Rising point, the Midheaven and their opposites): themes that will be hard to miss.\n\nThe return chart depends on your birth time in two ways. The Sun moves about one degree a day, so without a birth time its exact birth position is uncertain, and the return moment can only be placed within a window of about a day. And the houses of the return chart change quickly, so they need that exact moment too.\n\nSome astrologers draw the return chart for the place where you spend your birthday rather than your birthplace. That changes the Rising sign and the houses, but not the planets' signs: Jupiter in your return chart is simply where Jupiter is on your birthday.\n\n## Secondary progressions\n\nProgressions move your birth chart forward symbolically, at the rate of one day for each year of life. The sky on the 30th day after you were born describes your 30th year.\n\n• The progressed Sun moves about one degree a year, so it changes sign about every 30 years.\n• The progressed Moon moves about one degree a month, changes sign about every two and a half years and goes all the way round in about 27 years.\n\nProgressions are read as slow inner growth: the way your sense of yourself and your emotional needs mature over time.\n\nEvery 30 years or so the progressed Sun and Moon meet in a progressed New Moon, often read as the start of a new chapter of life. About 15 years later they face each other in a progressed Full Moon, read as that chapter's peak.\n\n## Solar arc directions\n\nSolar arcs are a simpler cousin of progressions. Every planet and angle in your chart is moved forward by the same amount as your progressed Sun, about one degree a year. When a moved planet reaches an exact aspect to one of your birth planets, astrologers read it as a marker of change.\n\n## A worked example\n\nSomeone is born with the Sun at 10 degrees Gemini. Each sign is 30 degrees, so after 20 years of progression, at about one degree a year, the progressed Sun reaches 0 degrees Cancer. It then stays in Cancer for about 30 years. Astrologers often read that as a slow shift towards home, family and emotional security, even though the person's birth Sun is still in Gemini.\n\nOver the same 20 years the progressed Moon would have moved through about eight signs, each marking a shorter emotional chapter of about two and a half years.\n\n## Try it in AstroNumeric\n\nYear Ahead shows your solar return date and the themes for your year. The advanced charts in the Charts tab include Progressions and Solar Arc, so you can see where your chart has moved.",
+    "keywords": [
+      "solar return",
+      "progressions",
+      "solar arc",
+      "birthday",
+      "progressed moon"
+    ],
+    "related_modules": [
+      "astro-6",
+      "astro-7"
+    ],
+    "takeaways": [
+      "Your solar return is the moment the Sun returns to its birth position, close to your birthday.",
+      "Progressions use one day after birth for each year of life.",
+      "The progressed Moon changes sign about every two and a half years."
+    ],
+    "quiz": [
+      {
+        "question": "When does your solar return happen?",
+        "options": [
+          "On 1 January",
+          "Within a day or so of your birthday",
+          "At every New Moon"
+        ],
+        "answer": 1,
+        "explanation": "The Sun returns to its birth position close to your birthday each year."
+      },
+      {
+        "question": "In secondary progressions, one day after birth stands for…",
+        "options": [
+          "One hour of life",
+          "One month of life",
+          "One year of life"
+        ],
+        "answer": 2,
+        "explanation": "Progressions use a day for a year."
+      }
+    ]
+  },
+  {
+    "id": "time-5",
+    "title": "The Lunar Nodes",
+    "description": "What the North and South Nodes are, why eclipses happen near them, how to read them in your chart and when your nodal returns fall.",
+    "category": "timing",
+    "difficulty": "intermediate",
+    "duration_minutes": 3,
+    "content": "## Two points, not planets\n\nThe Moon's path around the Earth is tilted slightly, about five degrees, compared with the Sun's path through the zodiac. The two paths cross at two points. Where the Moon crosses heading north is the North Node; where it crosses heading south is the South Node.\n\nThe nodes are not objects in the sky. They are points worked out by geometry, and they always sit exactly opposite each other. If your North Node is in Libra, your South Node is in Aries, at the same degree. Astrologers have used them for thousands of years, mainly because of their link with eclipses.\n\n## Moving backwards\n\nThe nodes slowly move backwards through the zodiac, taking about 18 and a half years to go all the way round and spending about 18 months in each pair of signs. Astrologers calculate them in two ways, the mean node and the true node, which can differ by a degree or two.\n\nBecause they move so slowly, everyone born within the same year and a half or so shares node signs, much as people born in the same few years share signs for the outer planets. The house placement is what makes the nodes personal.\n\n## Why eclipses happen near the nodes\n\nAn eclipse needs the Sun, the Moon and the Earth to line up exactly. Because the Moon's path is tilted, that only happens when a New Moon or Full Moon falls close to a node. So eclipses come in seasons about six months apart, in the signs the nodes are passing through at the time. When an eclipse falls close to one of your own planets or nodes, astrologers watch the following months for change in that part of life.\n\n## Reading the nodes in your chart\n\nThe nodes are read as a pair, pulling in opposite directions.\n\n• The South Node describes what comes naturally: old habits, familiar strengths and a comfort zone that can hold you back if you stay in it.\n• The North Node describes the direction of growth: qualities that feel less familiar but bring a sense of purpose as you develop them.\n\nFor example, a South Node in Aries with a North Node in Libra is often read as someone who finds it easy to go it alone and is learning partnership, compromise and seeing the other side. Neither end is bad. The work is to keep the South Node's gifts while growing towards the North Node.\n\nAnother example: a South Node in the 10th house with a North Node in the 4th is often read as someone used to focusing on career and public role who is learning to put roots, home and family first. The signs tell you how; the houses tell you where.\n\nThe houses the nodes fall in show the areas of life where this pull plays out, so they need a birth time. Vedic astrology calls the nodes Rahu and Ketu and gives them great weight.\n\n## Nodal returns\n\nBecause the nodes take about 18 and a half years to go round, they return to their birth positions at around ages 18 to 19, 37, and 56. These years are often read as turning points about direction and purpose. Halfway between, around 9, 28 and 46, the nodes sit in reverse, which some astrologers also watch. A nodal return is a natural moment to ask whether the path you are on still feels like your own.\n\n## Try it in AstroNumeric\n\nOpen your birth chart and look for the North Node (☊) and South Node (☋). Year Ahead lists the year's eclipses and flags any that fall close to your planets.",
+    "keywords": [
+      "north node",
+      "south node",
+      "lunar nodes",
+      "eclipses",
+      "nodal return"
+    ],
+    "related_modules": [
+      "time-1",
+      "astro-4"
+    ],
+    "takeaways": [
+      "The nodes are where the Moon's path crosses the Sun's; they are always opposite.",
+      "Eclipses happen only when a New or Full Moon falls near a node.",
+      "The South Node is your comfort zone; the North Node is your direction of growth."
+    ],
+    "quiz": [
+      {
+        "question": "Why do eclipses happen near the nodes?",
+        "options": [
+          "The Moon's path is tilted, so the three only line up there",
+          "The nodes are bright stars",
+          "Eclipses happen at every Full Moon"
+        ],
+        "answer": 0,
+        "explanation": "Only near a node can the Sun, Moon and Earth line up exactly."
+      },
+      {
+        "question": "If your North Node is in Libra, where is your South Node?",
+        "options": [
+          "Libra",
+          "Aries",
+          "Capricorn"
+        ],
+        "answer": 1,
+        "explanation": "The nodes are always exactly opposite each other."
+      }
     ]
   }
 ]

@@ -561,7 +561,7 @@ private struct FirstRunProfileCompleteView: View {
 
             FirstRunSignalRow(
                 icon: "moon.stars.fill",
-                title: moonSign.map { "\($0) Moon" } ?? "Moon Sign Syncing",
+                title: moonSign.map { "\($0) Moon" } ?? "Moon sign",
                 detail: moonSign == nil ? "tern.content.0a".localized : "tern.content.0b".localized
             )
 
@@ -608,7 +608,7 @@ private struct FirstRunProfileCompleteView: View {
     }
 
     private var lifePathTitle: String {
-        guard let number = profile.lifePathNumber() else { return "Life Path Syncing" }
+        guard let number = profile.lifePathNumber() else { return "Life Path" }
         return "Life Path \(number)"
     }
 

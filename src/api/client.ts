@@ -663,6 +663,18 @@ export interface LearningModule {
   content?: string;
   keywords?: string[];
   related_modules?: string[];
+  /** Short key points shown after the lesson. */
+  takeaways?: string[];
+  /** Quick-check questions shown after the key points. */
+  quiz?: LessonQuizQuestion[];
+}
+
+export interface LessonQuizQuestion {
+  question: string;
+  options: string[];
+  /** Index of the right option. */
+  answer: number;
+  explanation: string;
 }
 
 export interface LearningModulesResponse {

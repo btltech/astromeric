@@ -419,10 +419,16 @@ struct ReadingResultView: View {
         data.sections.lazy.flatMap(\ .avoid).first ?? "Overcommitting or splitting your attention across too many priorities."
     }
 
+    /// The reading's calendar date, as midnight in the profile's time zone.
+    /// The numbers below read the date back in that same zone; parsing it in
+    /// the phone's zone instead could land on the day before.
     private var parsedReadingDate: Date? {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(identifier: data.profile?.timezone ?? "") ?? TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.date(from: data.date)
+        return formatter.date(from: String(data.date.prefix(10)))
     }
 
     private func monthlyHoroscopeSummaryCard(sign: ZodiacSign) -> some View {

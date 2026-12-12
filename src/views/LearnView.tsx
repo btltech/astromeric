@@ -5,6 +5,7 @@ import {
   fetchLearningGlossary,
   type LearningGlossaryEntry,
   type LearningModule,
+  type LessonQuizQuestion,
 } from '../api/client';
 import { DocumentMeta } from '../components/DocumentMeta';
 import { getRouteMeta } from '../seo/routeMeta';
@@ -12,7 +13,7 @@ import { useActiveProfile } from '../hooks';
 import './ProductDesk.css';
 import './LearnView.css';
 
-type LearnCategoryId = 'astrology' | 'numerology' | 'zodiac' | 'elements';
+type LearnCategoryId = 'astrology' | 'numerology' | 'zodiac' | 'elements' | 'timing';
 
 type LearnCategory = {
   id: LearnCategoryId;
@@ -48,6 +49,12 @@ const learnCategories: LearnCategory[] = [
     icon: 'Elements',
     detail: 'Fire, Earth, Air, and Water as practical compatibility and temperament language.',
   },
+  {
+    id: 'timing',
+    label: 'Timing',
+    icon: 'Moon',
+    detail: 'Moon phases, retrogrades, planetary hours, solar returns and the lunar nodes.',
+  },
 ];
 
 // The lessons are fixed text shared with the app and the API
@@ -59,7 +66,7 @@ const modulesByCategory = (lessonLibrary as Omit<LearningModule, 'item_count'>[]
     byCategory[category].push({ ...lesson, item_count: lesson.keywords?.length ?? 1 });
     return byCategory;
   },
-  { astrology: [], numerology: [], zodiac: [], elements: [] } as Record<
+  { astrology: [], numerology: [], zodiac: [], elements: [], timing: [] } as Record<
     LearnCategoryId,
     LearningModule[]
   >
@@ -170,6 +177,80 @@ function LessonBody({ text }: { text: string }) {
 
 // Reading time from the lesson's length (about 200 words a minute). The
 // hand-typed duration_minutes values overstated it 5-12 times.
+function LessonTakeaways({ points }: { points: string[] }) {
+  return (
+    <section className="learn-view__takeaways" aria-label="Key points">
+      <h4 className="learn-view__section-title">Key points</h4>
+      <ul>
+        {points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LessonQuiz({ questions }: { questions: LessonQuizQuestion[] }) {
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const answeredCount = Object.keys(picked).length;
+  const rightCount = questions.filter((q, index) => picked[index] === q.answer).length;
+
+  return (
+    <section className="learn-view__quiz" aria-label="Quick check">
+      <h4 className="learn-view__section-title">Quick check</h4>
+      <p className="learn-view__quiz-hint">Pick an answer to see if you have got it.</p>
+      {questions.map((q, qIndex) => {
+        const choice = picked[qIndex];
+        const answered = choice !== undefined;
+        return (
+          <div key={q.question} className="learn-view__quiz-question">
+            <p className="learn-view__quiz-prompt">{q.question}</p>
+            <div className="learn-view__quiz-options" role="group" aria-label={q.question}>
+              {q.options.map((option, oIndex) => {
+                const state = !answered
+                  ? ''
+                  : oIndex === q.answer
+                  ? ' is-right'
+                  : oIndex === choice
+                  ? ' is-wrong'
+                  : ' is-dim';
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`learn-view__quiz-option${state}`}
+                    disabled={answered}
+                    aria-pressed={choice === oIndex}
+                    onClick={() => setPicked((current) => ({ ...current, [qIndex]: oIndex }))}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+            {answered ? (
+              <p className="learn-view__quiz-feedback" role="status">
+                {choice === q.answer ? 'Right. ' : 'Not quite. '}
+                {q.explanation}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+      {answeredCount === questions.length ? (
+        <div className="learn-view__quiz-score">
+          <strong>
+            {rightCount} of {questions.length} right
+          </strong>
+          <button type="button" className="learn-view__quiz-retry" onClick={() => setPicked({})}>
+            Try again
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function formatDuration(module: { content?: string; duration_minutes?: number }) {
   const words = module.content?.trim().split(/\s+/).length ?? 0;
   if (words > 0) return `${Math.max(1, Math.round(words / 200))} min read`;
@@ -525,6 +606,14 @@ export function LearnView() {
 
               <div className="learn-view__drawer-body">
                 <LessonBody text={selectedModule.content ?? selectedModule.description} />
+
+                {(selectedModule.takeaways ?? []).length > 0 ? (
+                  <LessonTakeaways points={selectedModule.takeaways ?? []} />
+                ) : null}
+
+                {(selectedModule.quiz ?? []).length > 0 ? (
+                  <LessonQuiz key={selectedModule.id} questions={selectedModule.quiz ?? []} />
+                ) : null}
 
                 {(selectedModule.keywords ?? []).length > 0 ? (
                   <div className="learn-view__keyword-row">

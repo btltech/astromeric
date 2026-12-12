@@ -32,9 +32,13 @@ struct LearningModule: Codable, Identifiable {
     let content: String
     let keywords: [String]
     let relatedModules: [String]?
+    /// Short key points shown after the lesson.
+    var takeaways: [String]? = nil
+    /// Quick-check questions shown after the key points.
+    var quiz: [LessonQuizQuestion]? = nil
     
     enum CodingKeys: String, CodingKey {
-        case id, title, description, category, difficulty, content, keywords
+        case id, title, description, category, difficulty, content, keywords, takeaways, quiz
         case durationMinutes = "duration_minutes"
         case relatedModules = "related_modules"
     }
@@ -52,9 +56,20 @@ struct LearningModule: Codable, Identifiable {
         case "numerology": return "number.circle"
         case "tarot": return "rectangle.stack"
         case "zodiac": return "sun.max"
+        case "elements": return "leaf.fill"
+        case "timing": return "clock"
         default: return "book"
         }
     }
+}
+
+/// One multiple-choice question at the end of a lesson.
+struct LessonQuizQuestion: Codable, Hashable {
+    let question: String
+    let options: [String]
+    /// Index of the right option.
+    let answer: Int
+    let explanation: String
 }
 
 // MARK: - Zodiac Guidance

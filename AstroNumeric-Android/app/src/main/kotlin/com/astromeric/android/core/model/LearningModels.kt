@@ -22,6 +22,23 @@ data class LearningModuleData(
     val keywords: List<String> = emptyList(),
     @SerializedName("related_modules")
     val relatedModules: List<String> = emptyList(),
+    @SerializedName("takeaways")
+    val takeaways: List<String>? = null,
+    @SerializedName("quiz")
+    val quiz: List<LessonQuizQuestionData>? = null,
+)
+
+/** One multiple-choice question at the end of a lesson. */
+data class LessonQuizQuestionData(
+    @SerializedName("question")
+    val question: String,
+    @SerializedName("options")
+    val options: List<String> = emptyList(),
+    /** Index of the right option. */
+    @SerializedName("answer")
+    val answer: Int,
+    @SerializedName("explanation")
+    val explanation: String = "",
 )
 
 data class PaginatedLearningModulesData(

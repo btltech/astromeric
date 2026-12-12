@@ -237,29 +237,20 @@ struct ExploreView: View {
             VStack(alignment: .leading, spacing: 12) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        LearningTrackCard(
-                            title: "Astrology 101",
-                            emoji: "⭐️",
-                            lessonCount: LearningTrack.astrology101LessonIds.count,
-                            progress: progressManager.progress(for: LearningTrack.astrology101LessonIds),
-                            color: .purple
-                        )
-
-                        LearningTrackCard(
-                            title: "Signs & Elements",
-                            emoji: "🌗",
-                            lessonCount: LearningTrack.signsAndElementsLessonIds.count,
-                            progress: progressManager.progress(for: LearningTrack.signsAndElementsLessonIds),
-                            color: .indigo
-                        )
-
-                        LearningTrackCard(
-                            title: "Numerology Basics",
-                            emoji: "🔢",
-                            lessonCount: LearningTrack.numerologyBasicsLessonIds.count,
-                            progress: progressManager.progress(for: LearningTrack.numerologyBasicsLessonIds),
-                            color: .blue
-                        )
+                        ForEach(LearningTrackInfo.all) { track in
+                            NavigationLink {
+                                LearningTrackView(track: track)
+                            } label: {
+                                LearningTrackCard(
+                                    title: track.title,
+                                    emoji: track.emoji,
+                                    lessonCount: track.lessonIds.count,
+                                    progress: progressManager.progress(for: track.lessonIds),
+                                    color: track.color
+                                )
+                            }
+                            .buttonStyle(ScaleButtonStyle())
+                        }
                     }
                     .padding(.horizontal)
                 }
@@ -621,6 +612,103 @@ struct ExploreToolCard<Destination: View>: View {
             )
         }
         .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+/// A learning track: a set of lessons meant to be read in order.
+struct LearningTrackInfo: Identifiable {
+    let id: String
+    let title: String
+    let emoji: String
+    let color: Color
+    let lessonIds: [String]
+
+    static let all: [LearningTrackInfo] = [
+        LearningTrackInfo(id: "astrology101", title: "Astrology 101", emoji: "⭐️", color: .purple, lessonIds: LearningTrack.astrology101LessonIds),
+        LearningTrackInfo(id: "signs", title: "Signs & Elements", emoji: "🌗", color: .indigo, lessonIds: LearningTrack.signsAndElementsLessonIds),
+        LearningTrackInfo(id: "numerology", title: "Numerology Basics", emoji: "🔢", color: .blue, lessonIds: LearningTrack.numerologyBasicsLessonIds),
+        LearningTrackInfo(id: "timing", title: "Timing & Cycles", emoji: "🌙", color: .teal, lessonIds: LearningTrack.timingLessonIds),
+    ]
+}
+
+/// The lessons of one track, in order, with what you've finished ticked off.
+struct LearningTrackView: View {
+    let track: LearningTrackInfo
+    private var progressManager: LearningProgressManager { .shared }
+
+    private var lessons: [LearningModule] {
+        track.lessonIds.compactMap { id in LearnVM.bundledLessons.first { $0.id == id } }
+    }
+
+    private var nextUp: LearningModule? {
+        lessons.first { !progressManager.isComplete(moduleId: $0.id) }
+    }
+
+    var body: some View {
+        ZStack {
+            CosmicBackgroundView(element: nil).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    PremiumScreenHeader(
+                        eyebrow: "Learning track",
+                        title: track.title,
+                        subtitle: "\(progressManager.completedCount(from: track.lessonIds)) of \(lessons.count) lessons done. Read them in order; each one builds on the last.",
+                        accent: .accentPrimary,
+                        chips: []
+                    )
+
+                    ForEach(Array(lessons.enumerated()), id: \.element.id) { index, lesson in
+                        NavigationLink {
+                            LessonDetailView(module: lesson)
+                        } label: {
+                            HStack(spacing: 14) {
+                                ZStack {
+                                    Circle()
+                                        .fill(progressManager.isComplete(moduleId: lesson.id) ? Color.green.opacity(0.25) : track.color.opacity(0.2))
+                                        .frame(width: 36, height: 36)
+                                    if progressManager.isComplete(moduleId: lesson.id) {
+                                        Image(systemName: "checkmark").font(.subheadline.bold()).foregroundStyle(.green)
+                                    } else {
+                                        Text("\(index + 1)").font(.subheadline.bold()).foregroundStyle(Color.textPrimary)
+                                    }
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(lesson.title)
+                                            .font(.headline)
+                                            .foregroundStyle(Color.textPrimary)
+                                        if lesson.id == nextUp?.id {
+                                            Text("Up next")
+                                                .font(.caption2.weight(.semibold))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Capsule().fill(track.color.opacity(0.3)))
+                                        }
+                                    }
+                                    Text(lesson.description)
+                                        .font(.caption)
+                                        .foregroundStyle(Color.textSecondary)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                    Text(lesson.formattedDuration)
+                                        .font(.caption2)
+                                        .foregroundStyle(Color.textMuted)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(Color.textSecondary)
+                            }
+                            .padding()
+                            .background(RoundedRectangle(cornerRadius: 16).fill(.ultraThinMaterial))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding()
+                .readableContainer()
+            }
+        }
+        .navigationTitle(track.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

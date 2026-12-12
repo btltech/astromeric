@@ -27,6 +27,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astromeric.android.R
 import com.astromeric.android.core.model.LearningModuleData
+import com.astromeric.android.core.model.LessonQuizQuestionData
 import com.astromeric.android.core.ui.PremiumContentCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +124,18 @@ fun LessonDetailScreen(
                 }
             }
 
+            module.takeaways?.takeIf { it.isNotEmpty() }?.let { points ->
+                PremiumContentCard(title = stringResource(R.string.lesson_detail_key_points_title)) {
+                    points.forEach { point ->
+                        Text("✓ $point", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
+            module.quiz?.takeIf { it.isNotEmpty() }?.let { questions ->
+                LessonQuizCard(moduleId = module.id, questions = questions)
+            }
+
             // Related modules
             if (module.relatedModules.isNotEmpty()) {
                 PremiumContentCard(title = stringResource(R.string.lesson_detail_related_topics_title)) {
@@ -154,3 +173,73 @@ private fun String.toDisplayLabel(): String =
         .split(' ')
         .filter { it.isNotBlank() }
         .joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+
+@Composable
+private fun LessonQuizCard(moduleId: String, questions: List<LessonQuizQuestionData>) {
+    // Chosen option per question index; a new lesson starts fresh.
+    val picked = remember(moduleId) { mutableStateMapOf<Int, Int>() }
+    PremiumContentCard(
+        title = stringResource(R.string.lesson_detail_quiz_title),
+        body = stringResource(R.string.lesson_detail_quiz_hint),
+    ) {
+        questions.forEachIndexed { qIndex, question ->
+            Text(question.question, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+            val choice = picked[qIndex]
+            question.options.forEachIndexed { oIndex, option ->
+                val answered = choice != null
+                val tint = when {
+                    !answered -> MaterialTheme.colorScheme.surfaceVariant
+                    oIndex == question.answer -> Color(0x5522C55E)
+                    oIndex == choice -> Color(0x55EF4444)
+                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                }
+                val mark = when {
+                    answered && oIndex == question.answer -> "  ✓"
+                    oIndex == choice -> "  ✗"
+                    else -> ""
+                }
+                TextButton(
+                    onClick = { if (!answered) picked[qIndex] = oIndex },
+                    enabled = !answered,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tint, RoundedCornerShape(10.dp)),
+                ) {
+                    Text(
+                        option + mark,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            if (choice != null) {
+                val prefix = stringResource(
+                    if (choice == question.answer) R.string.lesson_detail_quiz_right else R.string.lesson_detail_quiz_wrong,
+                )
+                Text(
+                    "$prefix ${question.explanation}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+        if (picked.size == questions.size) {
+            val right = questions.withIndex().count { (index, q) -> picked[index] == q.answer }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.lesson_detail_quiz_score, right, questions.size),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                OutlinedButton(onClick = { picked.clear() }) {
+                    Text(stringResource(R.string.lesson_detail_quiz_retry))
+                }
+            }
+        }
+    }
+}

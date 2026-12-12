@@ -76,7 +76,7 @@ export const userGuide: HelpGroup[] = [
       },
       {
         title: 'Lessons and glossary',
-        body: 'Short lessons on astrology, numerology, the zodiac signs and the elements, with a searchable glossary. Your lesson progress is kept in this browser.',
+        body: 'Short lessons on astrology, numerology, the zodiac signs, the elements and timing (Moon phases, retrogrades, planetary hours, solar returns and the lunar nodes), with a searchable glossary. Each lesson ends with key points and a quick check. Your lesson progress is kept in this browser.',
         link: { to: '/learn', label: 'Open Learn' },
       },
       {
@@ -107,7 +107,7 @@ export const faq: HelpGroup[] = [
       },
       {
         title: "I don't know my birth time. What happens?",
-        body: 'Leave it blank. Noon is assumed, so your Rising sign, houses and sometimes your Moon sign are only approximate. Your Sun sign and numerology are not affected.',
+        body: 'Leave it blank. Noon is assumed, so your Rising sign, houses and sometimes your Moon sign are only approximate; the chart marks these "(est.)". Your Sun sign and numerology are not affected.',
       },
       {
         title: 'How do I change my birth details?',
@@ -139,6 +139,10 @@ export const faq: HelpGroup[] = [
       {
         title: 'Why is my Sun sign different from what I expected?',
         body: 'The Sun changes sign at a different moment each year. If you were born close to a change, your exact birth time and timezone decide which sign you have.',
+      },
+      {
+        title: 'What do the scores mean?',
+        body: 'Daily, weekly and monthly readings score out of 10, built from the transits to your chart and your numerology cycle; about 5 is an ordinary day. Timing and compatibility scores are percentages. Most pairs score in the 60s and 70s for compatibility. A score is a summary: the text around it explains why.',
       },
       {
         title: 'My Life Path number looks different elsewhere.',

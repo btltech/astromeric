@@ -7,6 +7,13 @@ import SwiftUI
 struct EmbeddedChartView: View {
     @Environment(AppStore.self) private var store
     @State private var viewModel = ChartVM()
+
+    /// Without an exact birth time the rising sign and houses come from noon,
+    /// so they are labelled as estimates (as on the website).
+    private var anglesEstimated: Bool {
+        guard let profile = store.activeProfile else { return false }
+        return profile.dataQuality != .full
+    }
     
     var body: some View {
         ScrollView {
@@ -51,6 +58,10 @@ struct EmbeddedChartView: View {
 
             placementsSection
 
+            if !keyPoints.isEmpty {
+                keyPointsSection
+            }
+
             if !viewModel.aspects.isEmpty {
                 aspectsSection
             }
@@ -89,13 +100,26 @@ struct EmbeddedChartView: View {
                     GridItem(.flexible())
                 ], spacing: Space.xs) {
                     ForEach(viewModel.bigThree) { item in
-                        ChartAnchorCard(item: item)
+                        ChartAnchorCard(item: item, note: anchorNote(for: item))
                     }
+                }
+
+                if anglesEstimated {
+                    Text("Rising sign and houses are estimated: no exact birth time, so noon is used.")
+                        .font(.caption)
+                        .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
     
+    private func anchorNote(for item: BigThreeItem) -> String? {
+        if item.name == "Rising" && anglesEstimated { return "estimated" }
+        if item.name == "Moon" && viewModel.moonSignUncertain { return "may differ" }
+        return nil
+    }
+
     // MARK: - Placements
     
     private var placementsSection: some View {
@@ -122,7 +146,7 @@ struct EmbeddedChartView: View {
                                 .foregroundStyle(.purple)
                             
                             if let house = planet.house {
-                                Text(String(format: "fmt.embeddedChart.0".localized, "\(house)"))
+                                Text(String(format: "fmt.embeddedChart.0".localized, "\(house)") + (anglesEstimated ? " (est.)" : ""))
                                     .font(.label)
                                     .foregroundStyle(Color.textSecondary)
                             }
@@ -151,6 +175,66 @@ struct EmbeddedChartView: View {
     
     // MARK: - Aspects
     
+    // MARK: - Key Points
+
+    /// The lunar nodes and Chiron (the Ascendant is already in the Big Three).
+    private var keyPoints: [ChartPoint] {
+        let wanted = ["north node", "south node", "chiron"]
+        return viewModel.chartPoints
+            .filter { wanted.contains($0.name.lowercased()) }
+            .sorted { wanted.firstIndex(of: $0.name.lowercased())! < wanted.firstIndex(of: $1.name.lowercased())! }
+    }
+
+    private func keyPointMeaning(_ name: String) -> String {
+        switch name.lowercased() {
+        case "north node": return "Where you are growing"
+        case "south node": return "What comes easily, and can hold you back"
+        case "chiron": return "An old hurt you learn to heal"
+        default: return ""
+        }
+    }
+
+    private var keyPointsSection: some View {
+        CardView {
+            VStack(alignment: .leading, spacing: 12) {
+                PremiumSectionHeader(
+                    title: "Key Points",
+                    subtitle: "Points in your chart that are not planets."
+                )
+
+                ForEach(keyPoints) { point in
+                    HStack(alignment: .top) {
+                        Text(planetEmoji(point.name))
+                            .font(.title3)
+                            .frame(width: 28)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(point.name)
+                                .font(.subheadline)
+                            Text(keyPointMeaning(point.name))
+                                .font(.caption)
+                                .foregroundStyle(Color.textSecondary)
+                        }
+
+                        Spacer()
+
+                        VStack(alignment: .trailing) {
+                            Text(point.sign)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.purple)
+                            if let house = point.house {
+                                Text(String(format: "fmt.embeddedChart.0".localized, "\(house)") + (anglesEstimated ? " (est.)" : ""))
+                                    .font(.label)
+                                    .foregroundStyle(Color.textSecondary)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+    }
+
     private var aspectsSection: some View {
         CardView {
             VStack(alignment: .leading, spacing: 12) {
@@ -199,7 +283,9 @@ struct EmbeddedChartView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PremiumSectionHeader(
                 title: "section.embeddedChart.4.title".localized,
-                subtitle: "section.embeddedChart.4.subtitle".localized
+                subtitle: anglesEstimated
+                    ? "Estimated from noon. Add your birth time for exact houses."
+                    : "section.embeddedChart.4.subtitle".localized
             )
                 
                 LazyVGrid(columns: [
@@ -334,6 +420,7 @@ struct EmbeddedChartView: View {
 
 private struct ChartAnchorCard: View {
     let item: BigThreeItem
+    var note: String? = nil
 
     var body: some View {
         VStack(spacing: 8) {
@@ -352,6 +439,12 @@ private struct ChartAnchorCard: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+
+            if let note {
+                Text(note)
+                    .font(.caption2)
+                    .foregroundStyle(Color.textMuted)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.vertical, 12)
