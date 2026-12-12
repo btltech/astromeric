@@ -1,8 +1,6 @@
 # Ruff configuration
 # See: https://docs.astral.sh/ruff/configuration/
 
-# Dead/unused legacy module retained for reference; not imported by app.main.
-extend-exclude = ["backend/app/main_legacy.py"]
 
 [lint]
 # Pin the rule set explicitly. These are the rules this project has always
