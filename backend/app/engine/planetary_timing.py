@@ -13,9 +13,9 @@ from ..interpretation.translations import get_translation
 # Chaldean order of planets (traditional planetary hours sequence)
 CHALDEAN_ORDER = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"]
 
-# Day rulers: Sunday=Sun(3), Monday=Moon(6), Tuesday=Mars(2), etc.
+# Day rulers, keyed by Python's weekday() (Monday=0), as indexes into CHALDEAN_ORDER.
 DAY_RULERS = {
-    0: 3,  # Monday -> Moon (index 6 in Chaldean)
+    0: 6,  # Monday -> Moon
     1: 2,  # Tuesday -> Mars
     2: 5,  # Wednesday -> Mercury
     3: 1,  # Thursday -> Jupiter
@@ -250,26 +250,38 @@ def calculate_planetary_hours(
     return hours
 
 
+def _zone(timezone: str):
+    """The named timezone, or UTC when the name is not a known zone."""
+    try:
+        return ZoneInfo(timezone)
+    except Exception:
+        return ZoneInfo("UTC")
+
+
 def get_current_planetary_hour(
     date: datetime, latitude: float, longitude: float, timezone: str = "UTC"
 ) -> Dict:
     """Get the current planetary hour for the given datetime."""
+    tz = _zone(timezone)
+    date = date.replace(tzinfo=tz) if date.tzinfo is None else date.astimezone(tz)
+
+    # A planetary day runs from sunrise to the next sunrise, so a moment before
+    # today's sunrise falls in the night hours of the day before.
     hours = calculate_planetary_hours(date, latitude, longitude, timezone)
+    yesterday = calculate_planetary_hours(
+        date - timedelta(days=1), latitude, longitude, timezone
+    )
+    for day_hours in (hours, yesterday):
+        for hour in day_hours:
+            if hour["start_dt"] <= date < hour["end_dt"]:
+                return {
+                    "planet": hour["planet"],
+                    "start": hour["start"],
+                    "end": hour["end"],
+                    "is_day": hour["is_day"],
+                }
 
-    # Make date timezone-aware if not already
-    if date.tzinfo is None:
-        date = date.replace(tzinfo=ZoneInfo(timezone))
-
-    for hour in hours:
-        if hour["start_dt"] <= date < hour["end_dt"]:
-            return {
-                "planet": hour["planet"],
-                "start": hour["start"],
-                "end": hour["end"],
-                "is_day": hour["is_day"],
-            }
-
-    # Default to first hour if not found
+    # Not found (no sunrise at this latitude and date, for example)
     return {
         "planet": hours[0]["planet"] if hours else "Sun",
         "start": hours[0]["start"] if hours else "6:00 AM",
@@ -284,6 +296,7 @@ def get_power_hours(
     longitude: float,
     timezone: str = "UTC",
     favorable_planets: Optional[List[str]] = None,
+    include_end_time: bool = False,
 ) -> List[Dict]:
     """
     Get the 'power hours' for the day - hours ruled by favorable planets.
@@ -300,6 +313,7 @@ def get_power_hours(
             "start": h["start"],
             "end": h["end"],
             "is_day": h["is_day"],
+            **({"end_dt": h["end_dt"]} if include_end_time else {}),
         }
         for h in hours
         if h["planet"] in favorable_planets

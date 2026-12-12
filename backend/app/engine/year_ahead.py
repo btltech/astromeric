@@ -5,6 +5,7 @@ Year-Ahead Forecast: Monthly breakdowns with Solar Return, eclipses,
 major transits, and personalized themes.
 """
 
+import calendar
 from datetime import date, datetime
 from typing import Dict, List, Optional
 
@@ -201,21 +202,17 @@ def calculate_solar_return_date(birth_date: str, year: int) -> datetime:
     birth_month, birth_day = int(parts[1]), int(parts[2])
 
     # Solar return is approximately on birthday (±1 day due to leap years)
+    if birth_month == 2 and birth_day == 29 and not calendar.isleap(year):
+        # 29 February does not exist this year; the Sun is back in place on the 28th.
+        birth_day = 28
     return datetime(year, birth_month, birth_day)
 
 
 def get_personal_year_number(birth_date: str, year: int) -> int:
-    """Calculate Personal Year number for numerology."""
-    parts = birth_date.split("-")
-    birth_month, birth_day = int(parts[1]), int(parts[2])
+    """Personal Year number, by the same rule as the rest of the app."""
+    from .numerology_extended import calculate_personal_year
 
-    # Personal Year = birth month + birth day + current year (reduced)
-    total = birth_month + birth_day + sum(int(d) for d in str(year))
-
-    while total > 9 and total not in [11, 22, 33]:
-        total = sum(int(d) for d in str(total))
-
-    return total
+    return calculate_personal_year(birth_date, year)
 
 
 def get_universal_year_number(year: int) -> int:
@@ -284,8 +281,19 @@ def calculate_eclipse_impact(eclipse: Dict, natal_chart: Dict) -> Optional[Dict]
             )
 
     # Check Ascendant and MC if available
-    for angle_key, angle_name in [("ascendant", "Ascendant"), ("mc", "Midheaven")]:
-        if angle_key in natal_chart:
+    # The angles depend on the birth time, so skip them when it was assumed.
+    time_assumed = (natal_chart.get("metadata") or {}).get("birth_time_assumed")
+    for angle_keys, angle_name in (
+        []
+        if time_assumed
+        else [
+            (("ascendant",), "Ascendant"),
+            # Charts built by chart_service call it "midheaven"; older data used "mc".
+            (("midheaven", "mc"), "Midheaven"),
+        ]
+    ):
+        angle_key = next((k for k in angle_keys if k in natal_chart), None)
+        if angle_key:
             angle_data = natal_chart[angle_key]
             if isinstance(angle_data, dict):
                 angle_degree = angle_data.get(

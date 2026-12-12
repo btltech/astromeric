@@ -80,6 +80,9 @@ def lens_slot(personal_year: int, on: date) -> int:
 def daily_reading(personal_year: int, on: date) -> Optional[Dict]:
     """The written reading for `on`, or None if the library lacks it."""
     library = load_library()
+    # Personal cycles are reported as 1-9. A day whose sum passes through 11, 22
+    # or 33 is still read as its root, with the master number as an extra note.
+    personal_year = _root(personal_year)
     pm = _personal_month(personal_year, on.month)
     pd = _personal_day(pm, on.day)
     slot = lens_slot(personal_year, on)
@@ -97,8 +100,9 @@ def daily_reading(personal_year: int, on: date) -> Optional[Dict]:
     return {
         "text": text,
         "lens": LENSES[slot],
-        "personal_day": pd,
-        "personal_month": pm,
+        "personal_day": _root(pd),
+        "personal_month": _root(pm),
+        "master_day": pd if pd in MASTER_DAYS else None,
     }
 
 

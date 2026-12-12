@@ -412,7 +412,7 @@ def find_best_days(
         if personal_day_cycle:
             # Personal Day = Personal Year + Month + Day (reduced)
             day_sum = personal_day_cycle + check_date.month + check_date.day
-            while day_sum > 9 and day_sum not in [11, 22]:
+            while day_sum > 9:
                 day_sum = sum(int(d) for d in str(day_sum))
             personal_day = day_sum
 

@@ -242,7 +242,9 @@ def build_astro_context(
     try:
         from .astrology import get_element, get_zodiac_sign
 
-        natal_sun = get_zodiac_sign(dob)
+        natal_sun = get_zodiac_sign(
+            dob, time_of_birth, _profile_get(profile, "timezone")
+        )
         dominant_element = get_element(natal_sun)
     except Exception:
         try:
@@ -332,9 +334,15 @@ def build_astro_context(
         personal_day = calculate_personal_day(personal_month, reference_date.day)
     except Exception:
         # Graceful fallback using simple reduction
-        personal_year = _reduce_to_single(life_path + reference_date.year % 9 or 9)
-        personal_month = _reduce_to_single(personal_year + reference_date.month)
-        personal_day = _reduce_to_single(personal_month + reference_date.day)
+        personal_year = _reduce_to_single(
+            life_path + reference_date.year % 9 or 9, preserve_master=False
+        )
+        personal_month = _reduce_to_single(
+            personal_year + reference_date.month, preserve_master=False
+        )
+        personal_day = _reduce_to_single(
+            personal_month + reference_date.day, preserve_master=False
+        )
 
     universal_day = _compute_universal_day(reference_date)
     calendar_reduction = _compute_calendar_reduction(reference_date)

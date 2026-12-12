@@ -309,6 +309,24 @@ def _get_challenge_numbers(numerology: Dict) -> List[int]:
     return [c["number"] for c in challenges if isinstance(c, dict) and "number" in c]
 
 
+def _forecast_moment(transit: Dict, timezone: str) -> datetime:
+    """The moment a forecast is for: the transit chart's own time, else now."""
+    try:
+        tz = ZoneInfo(timezone)
+    except Exception:
+        tz = ZoneInfo("UTC")
+    stamp = (transit.get("metadata") or {}).get("datetime")
+    if stamp:
+        try:
+            moment = datetime.fromisoformat(stamp)
+            if moment.tzinfo is None:
+                return moment.replace(tzinfo=tz)
+            return moment.astimezone(tz)
+        except (TypeError, ValueError):
+            pass
+    return datetime.now(tz)
+
+
 def _calculate_power_hour(
     natal: Dict,
     transit: Dict,
@@ -318,8 +336,10 @@ def _calculate_power_hour(
     lang: str = "en",
 ) -> str:
     """
-    Calculates the best 'Power Hour' for the day using planetary hours.
-    Returns the first favorable hour (Sun, Jupiter, or Venus ruled).
+    Calculates the best 'Power Hour' for the forecast's day using planetary hours.
+
+    For today it is the next Sun, Jupiter or Venus hour still ahead; for any
+    other day it is that day's first favorable daytime hour.
     """
     if latitude is None or longitude is None:
         # Fallback: extract from chart metadata
@@ -332,39 +352,32 @@ def _calculate_power_hour(
         msg = get_translation(lang, "ph_location_error")
         return msg[0] if msg else "Check your location settings for accurate timing"
 
-    try:
-        now = datetime.now(ZoneInfo(timezone))
-    except Exception:
-        now = datetime.now()
+    moment = _forecast_moment(transit, timezone)
+    now = datetime.now(moment.tzinfo)
 
-    # Get all power hours for today
+    # Power hours for the day the forecast is about, not the day it is read.
     power_hours = get_power_hours(
-        now,
+        moment,
         latitude,
         longitude,
         timezone,
         favorable_planets=["Sun", "Jupiter", "Venus"],
+        include_end_time=True,
     )
 
-    hour_label = "hour"  # Default
-    if lang != "en":
-        # Simple mapping for "hour" word if needed, or rely on full string translation
-        # For now, we'll keep the structure simple
-        pass
+    hour_label = "hour"
 
-    # Find the next upcoming power hour
-    for ph in power_hours:
-        # Parse start time for comparison (simplified)
-        if ph.get("is_day"):
-            planet_name = ph["planet"]
-            # Ideally translate planet name here if we had a mapping
-            return f"{ph['start']} - {ph['end']} ({planet_name} {hour_label})"
+    if moment.date() == now.date():
+        # Today: skip the hours that have already ended.
+        ahead = [
+            ph for ph in power_hours if ph.get("end_dt") is None or ph["end_dt"] > now
+        ]
+        power_hours = ahead or power_hours
 
-    # Return first power hour if none upcoming
-    if power_hours:
-        first = power_hours[0]
-        planet_name = first["planet"]
-        return f"{first['start']} - {first['end']} ({planet_name} {hour_label})"
+    daytime = [ph for ph in power_hours if ph.get("is_day")]
+    chosen = (daytime or power_hours)[:1]
+    for ph in chosen:
+        return f"{ph['start']} - {ph['end']} ({ph['planet']} {hour_label})"
 
     msg = get_translation(lang, "ph_sunrise")
     return msg[0] if msg else "Sunrise - 7:00 AM (Sun hour)"

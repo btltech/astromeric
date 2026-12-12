@@ -503,7 +503,8 @@ def _fuse_prediction(
         try:
             from .moon_phases import calculate_moon_phase as _cmp
 
-            _mp = _cmp(datetime.fromisoformat(date))
+            # Noon of the forecast date, the same moment the daily features use.
+            _mp = _cmp(datetime.fromisoformat(date[:10]).replace(hour=12))
             _moon_phase_name = _mp.get("phase", "")
             _moon_phase_emoji = _mp.get("emoji", "")
             _is_waxing = _mp.get("is_waxing", True)

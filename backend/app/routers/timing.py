@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ..chart_service import build_natal_chart
+from ..chart_service import build_transit_chart
 from ..engine.timing_advisor import (
     ACTIVITY_PROFILES,
     find_best_days,
@@ -32,6 +32,21 @@ def _profile_to_dict(payload: ProfilePayload) -> Dict:
         "longitude": payload.longitude or 0.0,
         "timezone": payload.timezone or "UTC",
     }
+
+
+def _sky_now(latitude: float, longitude: float, tz: str) -> Dict:
+    """Where the planets are right now, seen from the given place.
+
+    Retrogrades and the void-of-course Moon are read from this chart, so it has
+    to be today's sky and never the person's birth chart.
+    """
+    try:
+        return build_transit_chart(
+            {"latitude": latitude, "longitude": longitude, "timezone": tz or "UTC"},
+            datetime.now(timezone.utc),
+        )
+    except Exception:
+        return {"planets": []}
 
 
 class TimingAdviceRequest(BaseModel):
@@ -107,12 +122,10 @@ async def get_timing_advice_endpoint(
         )
 
     personal_day = None
-    transit_chart = {}
+    transit_chart = _sky_now(req.latitude, req.longitude, req.tz)
 
     if req.profile:
         profile_dict = _profile_to_dict(req.profile)
-        natal_chart = build_natal_chart(profile_dict)
-        transit_chart = natal_chart
 
         numerology = build_numerology(
             profile_dict["name"],
@@ -122,8 +135,6 @@ async def get_timing_advice_endpoint(
         personal_day = (
             numerology.get("cycles", {}).get("personal_day", {}).get("number")
         )
-    else:
-        transit_chart = {"planets": []}
 
     advice = get_timing_advice(
         activity=req.activity,
@@ -156,11 +167,10 @@ async def find_best_days_endpoint(
         )
 
     personal_year_number = None
-    transit_chart = {}
+    transit_chart = _sky_now(req.latitude, req.longitude, req.tz)
 
     if req.profile:
         profile_dict = _profile_to_dict(req.profile)
-        transit_chart = build_natal_chart(profile_dict)
 
         numerology = build_numerology(
             profile_dict["name"],
@@ -170,8 +180,6 @@ async def find_best_days_endpoint(
         personal_year_number = (
             numerology.get("cycles", {}).get("personal_year", {}).get("number")
         )
-    else:
-        transit_chart = {"planets": []}
 
     best_days = find_best_days(
         activity=req.activity,

@@ -145,25 +145,28 @@ def calculate_maturity_number(life_path: int, expression: int) -> int:
 
 
 def calculate_personal_year(dob: str, year: int = None) -> int:
-    """Personal Year: birth month + birth day + current year, reduced.
-    Master numbers 11 and 22 are preserved — most traditions treat these
-    as meaningful Personal Year vibrations, not plain 2 or 4.
+    """Personal Year: birth month + birth day + current year, reduced to 1-9.
+
+    Personal cycles run 1 to 9 everywhere in the product, the same as the iOS
+    app shows them. Master numbers belong to the core numbers (Life Path,
+    Expression, Soul Urge); a cycle that passes through 11 or 22 is still a 2
+    or a 4. The daily reading notes a master day separately.
     """
     parts = dob.split("-")
     month, day = int(parts[1]), int(parts[2])
     if year is None:
         year = datetime.now().year
-    return reduce_number(month + day + year, keep_master=True)
+    return reduce_number(month + day + year, keep_master=False)
 
 
 def calculate_personal_month(personal_year: int, month: int) -> int:
-    """Personal Month: Personal Year + calendar month, reduced."""
-    return reduce_number(personal_year + month, keep_master=True)
+    """Personal Month: Personal Year + calendar month, reduced to 1-9."""
+    return reduce_number(personal_year + month, keep_master=False)
 
 
 def calculate_personal_day(personal_month: int, day: int) -> int:
-    """Personal Day: Personal Month + calendar day, reduced."""
-    return reduce_number(personal_month + day, keep_master=True)
+    """Personal Day: Personal Month + calendar day, reduced to 1-9."""
+    return reduce_number(personal_month + day, keep_master=False)
 
 
 # Short 1-line phase themes per Pinnacle numerological value
