@@ -18,6 +18,10 @@ final class HabitsVM {
     /// The habit just added, so the screen can bring it into view; it lands
     /// below the lunar card, stats and filters, well off-screen.
     var lastCreatedHabitID: String?
+    /// Ids the server returned on the last successful load. Only these are synced;
+    /// the rest live on this device only (made offline, or left over from the old
+    /// shared server list, which no longer exists).
+    private var serverHabitIDs: Set<String> = []
     
     // MARK: - Computed Properties
     
@@ -112,19 +116,9 @@ final class HabitsVM {
     private func fetchHabits() async {
         do {
             let remoteHabits = try await repository.fetchHabits(cachePolicy: .networkFirst)
-            habits = remoteHabits.map { apiHabit in
-                LocalHabit(
-                    id: apiHabit.id,
-                    name: apiHabit.name,
-                    category: apiHabit.category,
-                    emoji: categoryEmoji(for: apiHabit.category),
-                    currentStreak: apiHabit.summary.currentStreak,
-                    longestStreak: apiHabit.summary.longestStreak,
-                    completionRate: apiHabit.summary.completionRate,
-                    isCompletedToday: apiHabit.summary.lastCompleted.map { isToday(iso8601: $0) } ?? false,
-                    lastCompleted: apiHabit.summary.lastCompleted.flatMap { parseISO8601($0) }
-                )
-            }
+            let local = await repository.loadLocalHabits() ?? []
+            serverHabitIDs = Set(remoteHabits.map(\.id))
+            habits = Self.merged(remote: remoteHabits.map(LocalHabit.init(api:)), local: local)
             await repository.saveLocalHabits(habits)
         } catch {
             // Backend not available/deployed yet: fall back to locally saved habits.
@@ -147,17 +141,8 @@ final class HabitsVM {
             let response = try await repository.createHabit(request)
             
             // Convert response to local habit model
-            let newHabit = LocalHabit(
-                id: response.id,
-                name: response.name,
-                category: response.category,
-                emoji: categoryEmoji(for: category),
-                currentStreak: response.summary.currentStreak,
-                longestStreak: response.summary.longestStreak,
-                completionRate: response.summary.completionRate,
-                isCompletedToday: false,
-                lastCompleted: nil
-            )
+            let newHabit = LocalHabit(api: response)
+            serverHabitIDs.insert(newHabit.id)
             habits.insert(newHabit, at: 0)
             revealNewHabit(newHabit)
             await repository.saveLocalHabits(habits)
@@ -216,10 +201,10 @@ final class HabitsVM {
         HapticManager.impact(.medium)
         await repository.saveLocalHabits(habits)
         
-        // Sync with backend
+        // Sync with backend: only habits the server knows. Device-only habits stay
+        // ticked here instead of failing and flipping back.
+        guard serverHabitIDs.contains(habit.id), let habitIdInt = Int(habit.id) else { return }
         do {
-            // Only attempt sync when we have a server-style numeric habit id.
-            guard let habitIdInt = Int(habit.id) else { return }
             _ = try await repository.logHabitEntry(habitId: habitIdInt, completed: !wasCompleted, note: nil)
         } catch {
             // Revert on failure
@@ -235,13 +220,60 @@ final class HabitsVM {
         withAnimation {
             habits.removeAll { $0.id == habit.id }
         }
-        Task { await repository.saveLocalHabits(habits) }
+        let onServer = serverHabitIDs.remove(habit.id) != nil
+        Task {
+            await repository.saveLocalHabits(habits)
+            // Otherwise the next load would bring it back from the server.
+            if onServer { try? await repository.deleteHabit(id: habit.id) }
+        }
         HapticManager.notification(.warning)
+    }
+
+    /// Server habits first (they carry the real streaks), then habits that exist
+    /// only on this device, so a load never wipes what the person made offline.
+    static func merged(remote: [LocalHabit], local: [LocalHabit]) -> [LocalHabit] {
+        let remoteIDs = Set(remote.map(\.id))
+        return remote + local.filter { !remoteIDs.contains($0.id) }
     }
     
     // MARK: - Helpers
     
     private func categoryEmoji(for category: String) -> String {
+        LocalHabit.emoji(for: category)
+    }
+
+    func isPhaseGoodFor(category: String) -> Bool {
+        guard let guidance = lunarGuidance else { return true }
+        return guidance.idealHabits.contains(category)
+    }
+}
+
+extension LocalHabit {
+    init(api: HabitResponse) {
+        let last = api.summary.lastCompleted.flatMap(LocalHabit.parseISO8601)
+        self.init(
+            id: api.id,
+            name: api.name,
+            category: api.category,
+            emoji: LocalHabit.emoji(for: api.category),
+            currentStreak: api.summary.currentStreak,
+            longestStreak: api.summary.longestStreak,
+            completionRate: api.summary.completionRate,
+            isCompletedToday: last.map { Calendar.current.isDateInToday($0) } ?? false,
+            lastCompleted: last
+        )
+    }
+
+    /// Accepts times with or without fractional seconds.
+    static func parseISO8601(_ value: String) -> Date? {
+        let plain = ISO8601DateFormatter()
+        if let date = plain.date(from: value) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: value)
+    }
+
+    static func emoji(for category: String) -> String {
         let emojis: [String: String] = [
             "exercise": "🏃",
             "meditation": "🧘",
@@ -255,20 +287,6 @@ final class HabitsVM {
             "spiritual": "✨"
         ]
         return emojis[category] ?? "✅"
-    }
-
-    private func parseISO8601(_ value: String) -> Date? {
-        ISO8601DateFormatter().date(from: value)
-    }
-
-    private func isToday(iso8601 value: String) -> Bool {
-        guard let date = parseISO8601(value) else { return false }
-        return Calendar.current.isDateInToday(date)
-    }
-
-    func isPhaseGoodFor(category: String) -> Bool {
-        guard let guidance = lunarGuidance else { return true }
-        return guidance.idealHabits.contains(category)
     }
 }
 
@@ -315,6 +333,7 @@ protocol HabitRepository {
     func fetchHabits(cachePolicy: CachePolicy) async throws -> [HabitResponse]
     func createHabit(_ request: CreateHabitRequest) async throws -> HabitResponse
     func logHabitEntry(habitId: Int, completed: Bool, note: String?) async throws -> HabitEntry
+    func deleteHabit(id: String) async throws
     func loadLocalHabits() async -> [LocalHabit]?
     func saveLocalHabits(_ habits: [LocalHabit]) async
 }
@@ -325,29 +344,53 @@ struct DefaultHabitRepository: HabitRepository {
     private let localKey = "local_habits.v1"
     private let legacyKey = "astromeric.local_habits.v1"
 
-    init(api: APIService = LiveAPIService()) {
+    private let ownerId: () -> String?
+
+    init(api: APIService = LiveAPIService(), ownerId: @escaping () -> String? = { FriendsOwnerKey.habitsOwnerId() }) {
         self.api = api
+        self.ownerId = ownerId
+    }
+
+    /// The server keeps one habit list per install, keyed by a Keychain secret.
+    /// Without one there is nothing to sync, and the device copy is used.
+    private func requireOwner() throws -> String {
+        guard let owner = ownerId() else { throw URLError(.userAuthenticationRequired) }
+        return owner
     }
 
     func fetchHabits(cachePolicy: CachePolicy = .networkFirst) async throws -> [HabitResponse] {
+        let owner = try requireOwner()
         let response: V2ApiResponse<[HabitResponse]> = try await api.fetch(
-            .habitsList,
+            .habitsList(ownerId: owner),
             cachePolicy: cachePolicy
         )
         return response.data
     }
 
     func createHabit(_ request: CreateHabitRequest) async throws -> HabitResponse {
-        let response: V2ApiResponse<HabitResponse> = try await api.fetch(.createHabit(request), cachePolicy: .networkFirst)
+        let owner = try requireOwner()
+        let response: V2ApiResponse<HabitResponse> = try await api.fetch(
+            .createHabit(request, ownerId: owner),
+            cachePolicy: .networkFirst
+        )
         return response.data
     }
 
     func logHabitEntry(habitId: Int, completed: Bool, note: String? = nil) async throws -> HabitEntry {
+        let owner = try requireOwner()
         let response: V2ApiResponse<HabitEntry> = try await api.fetch(
-            .logHabitEntry(habitId: habitId, completed: completed, note: note),
+            .logHabitEntry(habitId: habitId, completed: completed, note: note, ownerId: owner),
             cachePolicy: .networkFirst
         )
         return response.data
+    }
+
+    func deleteHabit(id: String) async throws {
+        let owner = try requireOwner()
+        let _: V2ApiResponse<HabitDeleteResult> = try await api.fetch(
+            .deleteHabit(id: id, ownerId: owner),
+            cachePolicy: .networkFirst
+        )
     }
 
     func loadLocalHabits() async -> [LocalHabit]? {
@@ -446,6 +489,10 @@ struct LunarHabitGuidance: Codable {
         idealHabits: ["exercise", "learning", "creative", "health"],
         powerScoreModifier: 1.1
     )
+}
+
+struct HabitDeleteResult: Codable {
+    let deleted: Bool
 }
 
 struct HabitResponse: Codable {

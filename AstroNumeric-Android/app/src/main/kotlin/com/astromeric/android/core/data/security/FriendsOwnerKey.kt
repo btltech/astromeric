@@ -37,6 +37,21 @@ object FriendsOwnerKey {
         return derive(secret, profileId)
     }
 
+    /**
+     * Owner key for this install's habit list (habits belong to the device, not a
+     * profile): SHA-256("<secret>:habits"), exactly as on iOS.
+     */
+    fun habitsOwnerId(store: SecretStore): String? {
+        val secret = installSecret(store) ?: return null
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(secret)
+        digest.update(":habits".toByteArray(Charsets.UTF_8))
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    fun habitsOwnerId(context: Context): String? =
+        habitsOwnerId(KeystoreSecretStore(context.applicationContext, FILE_NAME, KEY_ALIAS))
+
     fun ownerId(context: Context, profileId: Int): String? =
         ownerId(
             KeystoreSecretStore(context.applicationContext, FILE_NAME, KEY_ALIAS),

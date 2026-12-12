@@ -494,18 +494,30 @@ extension Endpoint {
 // MARK: - Habit Endpoints
 
 extension Endpoint {
-    /// List habits
-    static var habitsList: Endpoint {
-        Endpoint(path: "/v2/habits/list", isCacheable: true, cacheTTL: 60)
+    /// List this install's habits. The owner key is a secret, so it goes in a header.
+    static func habitsList(ownerId: String) -> Endpoint {
+        Endpoint(
+            path: "/v2/habits/list",
+            isCacheable: true,
+            cacheTTL: 60,
+            cacheKey: "habits-list-\(ownerId)",
+            headers: [ownerKeyHeader: ownerId]
+        )
     }
 
     /// Create a new habit
-    static func createHabit(_ habit: CreateHabitRequest) -> Endpoint {
+    static func createHabit(_ habit: CreateHabitRequest, ownerId: String) -> Endpoint {
         Endpoint(
             path: "/v2/habits/create",
             method: .POST,
-            body: habit
+            body: habit,
+            headers: [ownerKeyHeader: ownerId]
         )
+    }
+
+    /// Delete a habit and its history on the server
+    static func deleteHabit(id: String, ownerId: String) -> Endpoint {
+        Endpoint(path: "/v2/habits/habit/\(id)", method: .DELETE, headers: [ownerKeyHeader: ownerId])
     }
     
     /// Get habit by ID
@@ -514,11 +526,12 @@ extension Endpoint {
     }
     
     /// Log habit completion
-    static func logHabitEntry(habitId: Int, completed: Bool, note: String?) -> Endpoint {
+    static func logHabitEntry(habitId: Int, completed: Bool, note: String?, ownerId: String) -> Endpoint {
         Endpoint(
             path: "/v2/habits/log-entry",
             method: .POST,
-            body: HabitLogRequest(habitId: habitId, completed: completed, note: note)
+            body: HabitLogRequest(habitId: habitId, completed: completed, note: note),
+            headers: [ownerKeyHeader: ownerId]
         )
     }
 }

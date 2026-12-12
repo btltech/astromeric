@@ -135,9 +135,11 @@ final class HomeVM {
     private func fetchHabitSummary(for profile: Profile) async {
         do {
             let remoteHabits = try await habitsRepository.fetchHabits(cachePolicy: .cacheFirst)
-            let summary = Self.habitSummary(from: remoteHabits, timezoneID: profile.timezone)
-            habitsCompletedToday = summary.completed
-            totalHabits = summary.total
+            let localHabits = await habitsRepository.loadLocalHabits() ?? []
+            // Same list the Habits screen shows: server habits plus device-only ones.
+            let habits = HabitsVM.merged(remote: remoteHabits.map(LocalHabit.init(api:)), local: localHabits)
+            habitsCompletedToday = habits.filter(\.isCompletedToday).count
+            totalHabits = habits.count
         } catch {
             let localHabits = await habitsRepository.loadLocalHabits() ?? []
             habitsCompletedToday = localHabits.filter(\.isCompletedToday).count
@@ -481,19 +483,6 @@ final class HomeVM {
         )
     }
     
-    static func habitSummary(from habits: [HabitResponse], timezoneID: String?) -> (completed: Int, total: Int) {
-        let completed = habits.filter { habit in
-            guard let lastCompleted = habit.summary.lastCompleted,
-                  let parsed = ISO8601DateFormatter().date(from: lastCompleted) else {
-                return false
-            }
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(identifier: timezoneID ?? "") ?? TimeZone(identifier: "UTC")!
-            return calendar.isDateInToday(parsed)
-        }.count
-
-        return (completed, habits.count)
-    }
 }
 
 // MARK: - Models

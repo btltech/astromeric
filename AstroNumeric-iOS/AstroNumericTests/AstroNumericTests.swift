@@ -144,20 +144,39 @@ final class AstroNumericTests: XCTestCase {
         XCTAssertNotNil(day.dateObject)
     }
 
-    @MainActor
-    func testHomeVMHabitSummaryCountsTodayEntries() throws {
-        // Use the current UTC date so the test doesn't go stale
-        let formatter = ISO8601DateFormatter()
-        let todayISO = formatter.string(from: Date())
+    func testServerHabitsMapTodayCompletion() throws {
+        // Use the current date so the test doesn't go stale
+        let todayISO = ISO8601DateFormatter().string(from: Date())
+        let done = LocalHabit(api: makeHabitResponse(id: "1000001", lastCompleted: todayISO))
+        let notDone = LocalHabit(api: makeHabitResponse(id: "1000002", lastCompleted: nil))
+        XCTAssertTrue(done.isCompletedToday)
+        XCTAssertFalse(notDone.isCompletedToday)
 
-        let habits = [
-            makeHabitResponse(id: "1", lastCompleted: todayISO),
-            makeHabitResponse(id: "2", lastCompleted: nil),
-        ]
+        // Fractional seconds (older servers) still parse.
+        XCTAssertNotNil(LocalHabit.parseISO8601("2026-12-12T10:00:00.123456Z"))
+    }
 
-        let summary = HomeVM.habitSummary(from: habits, timezoneID: "UTC")
-        XCTAssertEqual(summary.completed, 1)
-        XCTAssertEqual(summary.total, 2)
+    func testMergeKeepsDeviceOnlyHabits() throws {
+        let server = LocalHabit(api: makeHabitResponse(id: "1000001", lastCompleted: nil))
+        var staleCopy = server
+        staleCopy.name = "Old name"
+        let deviceOnly = LocalHabit(
+            id: "6F1C0D2E-local", name: "Stretch", category: "health", emoji: "🥗",
+            currentStreak: 2, longestStreak: 2, completionRate: 1, isCompletedToday: true, lastCompleted: Date()
+        )
+
+        let merged = HabitsVM.merged(remote: [server], local: [staleCopy, deviceOnly])
+        XCTAssertEqual(merged.map(\.id), ["1000001", "6F1C0D2E-local"])
+        XCTAssertEqual(merged.first?.name, server.name, "the server copy wins")
+    }
+
+    func testHabitsOwnerKeyIsStableAndDiffersFromProfileKeys() throws {
+        let service = "com.astromeric.tests.habits-owner.\(UUID().uuidString)"
+        defer { FriendsOwnerKey.deleteSecret(service: service) }
+        let first = try XCTUnwrap(FriendsOwnerKey.habitsOwnerId(service: service))
+        XCTAssertEqual(first, FriendsOwnerKey.habitsOwnerId(service: service))
+        XCTAssertEqual(first.count, 64)
+        XCTAssertNotEqual(first, FriendsOwnerKey.ownerId(forProfileId: 0, service: service))
     }
 
     func testHabitRepositoryPersistsLocalHabits() async throws {
