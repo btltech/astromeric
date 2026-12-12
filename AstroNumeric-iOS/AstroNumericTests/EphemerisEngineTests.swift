@@ -183,9 +183,13 @@ final class EphemerisEngineTests: XCTestCase {
             monday: .init(sunrise: at(calendar, 2026, 6, 15, 4, 43), sunset: at(calendar, 2026, 6, 15, 21, 20)),
             tuesday: .init(sunrise: at(calendar, 2026, 6, 16, 9, 0), sunset: at(calendar, 2026, 6, 16, 15, 0)),
         ]
-        // 9:30 on Tuesday is just after Tuesday's own (late) sunrise: Mars, Tuesday's ruler.
-        let ruler = TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 9, 30), calendar: calendar) { times[$0] }
-        XCTAssertEqual(ruler, "Mars")
+        // Tuesday's day hours are 30 minutes long here. 9:10 is in the first,
+        // ruled by Mars (Tuesday's ruler); 9:30 starts the second, the Sun's.
+        // With Monday's sunrise reused, 9:10 would be a later hour of the day.
+        XCTAssertEqual(TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 9, 10), calendar: calendar) { times[$0] }, "Mars")
+        XCTAssertEqual(TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 9, 30), calendar: calendar) { times[$0] }, "Sun")
+        // 8:50 is before Tuesday's sunrise: Monday's last night hour (Moon day, 24th hour: Venus).
+        XCTAssertEqual(TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 8, 50), calendar: calendar) { times[$0] }, "Venus")
     }
 
     func testNoBirthplaceMeansNoMadeUpSunrise() {
