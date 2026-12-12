@@ -98,7 +98,9 @@ def test_nvidia_is_used_first_when_its_key_is_set(monkeypatch, gemini):
 
     assert result.text == "From NVIDIA"
     assert result.provider == "nvidia"
-    assert result.model == NVIDIA_DEFAULT_MODEL == "nvidia/nemotron-3-super-120b-a12b"
+    assert (
+        result.model == NVIDIA_DEFAULT_MODEL == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    )
     gemini.models.generate_content.assert_not_called()
 
     request = nvidia.requests[0]
@@ -112,6 +114,29 @@ def test_nvidia_is_used_first_when_its_key_is_set(monkeypatch, gemini):
         {"role": "user", "content": "Question?"},
     ]
     assert nvidia.timeout and nvidia.timeout <= 30
+
+
+def test_a_retired_model_moves_on_and_is_not_asked_again(monkeypatch, gemini):
+    ai_service._retired_models.clear()
+    monkeypatch.setenv("NVIDIA_API_KEY", "nv-test-key")
+    monkeypatch.setenv("NVIDIA_MODEL", "nvidia/old-retired")
+    gone = (410, {"title": "Gone"})
+    nvidia = _Nvidia(monkeypatch, [gone, _ok("From the next model"), _ok("Again")])
+
+    result = generate_ai_text("Q")
+
+    assert result.text == "From the next model"
+    assert result.model == NVIDIA_DEFAULT_MODEL
+    assert [json.loads(r.content)["model"] for r in nvidia.requests] == [
+        "nvidia/old-retired",
+        NVIDIA_DEFAULT_MODEL,
+    ]
+    gemini.models.generate_content.assert_not_called()
+
+    generate_ai_text("Q2")
+    assert json.loads(nvidia.requests[-1].content)["model"] == NVIDIA_DEFAULT_MODEL
+    assert len(nvidia.requests) == 3, "the retired model is not asked again"
+    ai_service._retired_models.clear()
 
 
 def test_model_and_url_come_from_env(monkeypatch):

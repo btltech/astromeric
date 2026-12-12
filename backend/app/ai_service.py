@@ -182,7 +182,14 @@ def build_prompt(
 NVIDIA_DEFAULT_URL = "https://integrate.api.nvidia.com/v1"
 # The 120B Super model answers in 1-4s; the 550B Ultra took 11-15s, too slow for
 # requests a person is waiting on.
-NVIDIA_DEFAULT_MODEL = "nvidia/nemotron-3-super-120b-a12b"
+# NVIDIA retires models: nemotron-3-super-120b-a12b has answered 410 Gone since
+# 2026-10-03, so every request fell through to Gemini. A retired model (404/410)
+# now moves on down this list and is skipped for the life of the process.
+# On 2026-12-12 3.5 Super answered in 1.3-3.4s.
+NVIDIA_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+NVIDIA_FALLBACK_MODELS = ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",)
+NVIDIA_RETIRED_STATUSES = frozenset({404, 410})
+_retired_models: set[str] = set()
 NVIDIA_TIMEOUT_SECONDS = 20.0
 # NVIDIA's free tier often answers "busy" with a 5xx; one retry usually lands.
 NVIDIA_RETRY_STATUSES = frozenset({500, 502, 503, 504})
@@ -208,7 +215,20 @@ def _get_nvidia_api_key() -> str | None:
 
 
 def _get_nvidia_model() -> str:
-    return os.getenv("NVIDIA_MODEL", "").strip() or NVIDIA_DEFAULT_MODEL
+    return _nvidia_models()[0] if _nvidia_models() else NVIDIA_DEFAULT_MODEL
+
+
+def _nvidia_models() -> list[str]:
+    """Models to try in order: NVIDIA_MODEL, then the defaults, minus retired ones."""
+    out: list[str] = []
+    for m in (
+        os.getenv("NVIDIA_MODEL", "").strip(),
+        NVIDIA_DEFAULT_MODEL,
+        *NVIDIA_FALLBACK_MODELS,
+    ):
+        if m and m not in out and m not in _retired_models:
+            out.append(m)
+    return out
 
 
 def _get_nvidia_url() -> str:
@@ -242,13 +262,12 @@ def _nvidia_generate(
     if not api_key:
         return None
 
-    model = _get_nvidia_model()
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
     body = {
-        "model": model,
+        "model": None,  # set per attempt from _nvidia_models()
         "messages": messages,
         "max_tokens": max_tokens,
         "stream": False,
@@ -262,7 +281,21 @@ def _nvidia_generate(
 
     try:
         with httpx.Client(timeout=NVIDIA_TIMEOUT_SECONDS) as client:
-            response = client.post(_get_nvidia_url(), json=body, headers=headers)
+            response = None
+            for model in _nvidia_models():
+                body["model"] = model
+                response = client.post(_get_nvidia_url(), json=body, headers=headers)
+                if response.status_code in NVIDIA_RETIRED_STATUSES:
+                    _log.warning(
+                        "NVIDIA model %s is retired (HTTP %s); trying the next one",
+                        model,
+                        response.status_code,
+                    )
+                    _retired_models.add(model)
+                    continue
+                break
+            if response is None:
+                return None
             if response.status_code in NVIDIA_RETRY_STATUSES:
                 _log.info("NVIDIA answered %s; retrying once", response.status_code)
                 time.sleep(NVIDIA_RETRY_DELAY_SECONDS)
