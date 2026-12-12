@@ -502,11 +502,8 @@ class TestEdgeCases:
 
         assert len(chart["planets"]) == len(PLANETS)
         assert len(chart["houses"]) == 12
-        assert chart["metadata"].get("provider") in {
-            "polar-fallback",
-            "flatlib",
-            "stub",
-        }
+        # Real planets, never the made-up chart: only the houses change.
+        assert chart["metadata"].get("provider") in {"flatlib", "stub"}
 
     def test_southern_hemisphere(self):
         profile = {
