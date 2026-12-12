@@ -162,18 +162,42 @@ ASPECT_ANGLES = {
     "quincunx": 150,
 }
 
+# Orbs for a birth chart, close to Astro.com's and TimePassages' defaults.
+# Aspects to the Sun or Moon get LUMINARY_ORB_BONUS more (see aspect_max_orb).
 ASPECT_ORBS = {
-    "conjunction": 7.0,
-    "sextile": 3.5,
-    "square": 5.5,
-    "trine": 5.5,
-    "opposition": 7.0,
+    "conjunction": 8.0,
+    "sextile": 5.0,
+    "square": 7.0,
+    "trine": 7.0,
+    "opposition": 8.0,
     # Minor aspects use tighter orbs
     "semi_sextile": 2.0,
     "semi_square": 2.0,
     "sesquiquadrate": 2.0,
     "quincunx": 3.0,
 }
+
+LUMINARY_ORB_BONUS = {
+    "conjunction": 2.0,
+    "opposition": 2.0,
+    "square": 1.0,
+    "trine": 1.0,
+    "sextile": 1.0,
+}
+_LUMINARIES = {"Sun", "Moon"}
+
+
+def _base_name(name: str) -> str:
+    return name.replace(" (d)", "")
+
+
+def aspect_max_orb(aspect_type: str, body_a: str = "", body_b: str = "") -> float:
+    """Widest orb allowed for this aspect between these two bodies."""
+    orb = ASPECT_ORBS.get(aspect_type, 6.0)
+    if {_base_name(body_a), _base_name(body_b)} & _LUMINARIES:
+        orb += LUMINARY_ORB_BONUS.get(aspect_type, 0.0)
+    return orb
+
 
 # Luminaries and personal planets score higher; outer planets lower
 _PLANET_WEIGHT = {
@@ -815,6 +839,7 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
                         chart.houses.getObjectHouse(obj).id.replace("House", "")
                     ),
                     "retrograde": obj.movement() == const.RETROGRADE,
+                    "speed": round(float(obj.lonspeed), 5),
                     "dignity": _get_dignity(name, sign),
                 }
             )
@@ -856,6 +881,7 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
                         chart.houses.getObjectHouse(obj).id.replace("House", "")
                     ),
                     "retrograde": obj.movement() == const.RETROGRADE,
+                    "speed": round(float(obj.lonspeed), 5),
                 }
             )
         except Exception:
@@ -886,6 +912,32 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
     # has passed (as Astro.com, Co-Star and TimePassages place them). flatlib
     # moves a body into the next house from 5 degrees before the cusp, which
     # disagreed with the points and asteroids placed below.
+    # Lunar nodes: the true node, as Astro.com and most apps show by default.
+    # flatlib gives the mean node, which can be up to about 1.5 degrees off.
+    if HAS_SWISSEPH:
+        try:
+            _utc = dt_local.astimezone(timezone.utc)
+            _node_jd = swe.julday(
+                _utc.year,
+                _utc.month,
+                _utc.day,
+                _utc.hour + _utc.minute / 60 + _utc.second / 3600,
+            )
+            _node, _ = swe.calc_ut(_node_jd, swe.TRUE_NODE)
+            for point in points:
+                if point["name"] in ("North Node", "South Node"):
+                    lon = _node[0] % 360
+                    if point["name"] == "South Node":
+                        lon = (lon + 180) % 360
+                    point["absolute_degree"] = round(lon, 4)
+                    point["sign"] = ZODIAC_SIGNS[int(lon // 30) % 12]
+                    point["degree"] = round(lon % 30, 4)
+                    point["retrograde"] = _node[3] < 0
+                    point["speed"] = round(_node[3], 5)
+                    point["node_type"] = "true"
+        except Exception:
+            pass  # keep the mean node
+
     _h_cusps = _house_cusp_longitudes(houses)
     for body in planets + points:
         body["house"] = _get_house_for_longitude(body["absolute_degree"], _h_cusps)
@@ -1176,15 +1228,30 @@ def _compute_aspects(
 def _check_aspect_pair(pa: Dict, pb: Dict) -> Optional[Dict]:
     diff = _deg_diff(pa["absolute_degree"], pb["absolute_degree"])
     aspect_type, orb = _closest_aspect(diff)
-    if aspect_type and orb <= ASPECT_ORBS[aspect_type]:
+    if aspect_type and orb <= aspect_max_orb(aspect_type, pa["name"], pb["name"]):
         return {
             "planet_a": pa["name"],
             "planet_b": pb["name"],
             "type": aspect_type,
             "orb": round(orb, 2),
+            "applying": _is_applying(pa, pb, ASPECT_ANGLES[aspect_type], orb),
             "strength": _score_aspect(aspect_type, orb, pa["name"], pb["name"]),
         }
     return None
+
+
+def _is_applying(pa: Dict, pb: Dict, angle: float, orb: float) -> bool:
+    """True when the aspect is getting tighter (applying), from the bodies' daily
+    motion; False when it is separating or the motion isn't known."""
+    speed_a, speed_b = pa.get("speed"), pb.get("speed")
+    if speed_a is None and speed_b is None:
+        return False
+    step = 0.01  # days
+    later = _deg_diff(
+        pa["absolute_degree"] + (speed_a or 0.0) * step,
+        pb["absolute_degree"] + (speed_b or 0.0) * step,
+    )
+    return abs(later - angle) < orb
 
 
 def _deg_diff(a: float, b: float) -> float:
@@ -1205,7 +1272,7 @@ def _closest_aspect(diff: float):
 def _score_aspect(
     aspect_type: str, orb: float, body_a: str = "", body_b: str = ""
 ) -> float:
-    max_orb = ASPECT_ORBS.get(aspect_type, 6.0)
+    max_orb = aspect_max_orb(aspect_type, body_a, body_b)
     base = max(0.1, 1 - orb / max_orb)
     # Aspect type weight
     if aspect_type in ("conjunction", "opposition"):

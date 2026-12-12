@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from .chart_service import DIGNITY_WEIGHTS
+from .chart_service import DIGNITY_WEIGHTS, aspect_max_orb
 from .interpretation import (
     get_aspect_meanings,
     get_house_themes,
@@ -37,7 +37,9 @@ def _apply_weight(base: float, extra: float) -> float:
     return round(base * extra, 3)
 
 
-def _aspect_weight(aspect_type: str, orb: float) -> float:
+def _aspect_weight(
+    aspect_type: str, orb: float, body_a: str = "", body_b: str = ""
+) -> float:
     max_orb = {
         "conjunction": 7,
         "opposition": 7,
@@ -45,6 +47,9 @@ def _aspect_weight(aspect_type: str, orb: float) -> float:
         "square": 5.5,
         "sextile": 3.5,
     }.get(aspect_type, 6)
+    if body_a or body_b:
+        # Birth-chart aspects: the same orbs the chart allows (wider for Sun/Moon).
+        max_orb = aspect_max_orb(aspect_type, body_a, body_b)
     proximity = max(0.1, 1 - orb / max_orb)
     type_boost = 1.2 if aspect_type in ["conjunction", "opposition"] else 1.0
     type_boost = 1.1 if aspect_type in ["trine", "sextile"] else type_boost
@@ -220,7 +225,9 @@ class RuleEngine:
             )
             if not meaning:
                 continue
-            weight = _aspect_weight(asp["type"], asp["orb"])
+            weight = _aspect_weight(
+                asp["type"], asp["orb"], asp["planet_a"], asp["planet_b"]
+            )
             blocks.append(
                 {
                     **meaning,
