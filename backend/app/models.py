@@ -219,6 +219,44 @@ class FreeAIClaim(Base):
     )
 
 
+class HabitRecord(Base):
+    """A habit, kept per install: owner_id is the install's secret owner key."""
+
+    __tablename__ = "habits"
+
+    id = Column(Integer, primary_key=True)
+    owner_id = Column(String(100), nullable=False)
+    name = Column(String(120), nullable=False)
+    description = Column(Text, nullable=False, default="")
+    category = Column(String(40), nullable=False)
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    __table_args__ = (Index("idx_habits_owner", "owner_id"),)
+
+
+class HabitDay(Base):
+    """Whether a habit was done on a day; one row per habit per day."""
+
+    __tablename__ = "habit_days"
+
+    id = Column(Integer, primary_key=True)
+    habit_id = Column(
+        Integer, ForeignKey("habits.id", ondelete="CASCADE"), nullable=False
+    )
+    day = Column(String(10), nullable=False)
+    completed = Column(Boolean, nullable=False, default=True)
+    notes = Column(Text, nullable=True)
+    logged_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    __table_args__ = (
+        Index("idx_habit_days_habit_day", "habit_id", "day", unique=True),
+    )
+
+
 class TransitSubscription(Base):
     __tablename__ = "transit_subscriptions"
 

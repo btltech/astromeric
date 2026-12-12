@@ -4,6 +4,7 @@ Shared constants for numerology calculations.
 Single source of truth for letter values, vowels, and reduction functions.
 """
 
+import unicodedata
 from typing import List, Set, Tuple
 
 # Pythagorean numerology letter values (1-9 cycle)
@@ -82,6 +83,30 @@ VOWELS: Set[str] = {"a", "e", "i", "o", "u"}
 MASTER_NUMBERS = {11, 22, 33}
 
 
+_SPECIAL_LETTERS = {
+    "ß": "ss",
+    "æ": "ae",
+    "œ": "oe",
+    "ø": "o",
+    "đ": "d",
+    "ð": "d",
+    "ł": "l",
+    "þ": "th",
+    "ı": "i",
+}
+
+
+def plain_letters(text: str) -> str:
+    """Lower-case the text with accents removed, so é counts as e and ọ as o.
+
+    Letters with no plain form in the tables (é, ñ, ö, ọ, ẹ, ṣ...) used to count
+    as zero, which changed the name numbers of anyone with an accented name.
+    """
+    lowered = unicodedata.normalize("NFKD", (text or "").lower())
+    stripped = "".join(ch for ch in lowered if not unicodedata.combining(ch))
+    return "".join(_SPECIAL_LETTERS.get(ch, ch) for ch in stripped)
+
+
 def split_vowels_consonants(name: str) -> Tuple[List[str], List[str]]:
     """
     Split a name's letters into vowels (Soul Urge) and consonants (Personality).
@@ -90,7 +115,7 @@ def split_vowels_consonants(name: str) -> Tuple[List[str], List[str]]:
     consonant where it is ("Maya", "Yolanda"). Each Y is judged on its own, so
     every letter lands in exactly one list.
     """
-    lower = name.lower()
+    lower = plain_letters(name)
     vowels: List[str] = []
     consonants: List[str] = []
     for i, ch in enumerate(lower):

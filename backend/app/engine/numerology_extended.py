@@ -5,7 +5,12 @@ from typing import Dict, List, Optional
 
 from app.interpretation.translations import get_translation
 
-from .constants import LETTER_VALUES, reduce_number, split_vowels_consonants
+from .constants import (
+    LETTER_VALUES,
+    plain_letters,
+    reduce_number,
+    split_vowels_consonants,
+)
 
 # Karmic debt numbers and their core meanings
 KARMIC_DEBT_NUMBERS: Dict[int, Dict] = {
@@ -85,7 +90,7 @@ NUMBER_MEANINGS = {
 
 def calculate_expression_number(full_name: str) -> int:
     """Expression/Destiny Number: Sum of all letters in birth name."""
-    name = full_name.lower().replace(" ", "").replace("-", "")
+    name = plain_letters(full_name).replace(" ", "").replace("-", "")
     total = sum(LETTER_VALUES.get(c, 0) for c in name if c.isalpha())
     return reduce_number(total)
 
@@ -119,7 +124,7 @@ def _find_karmic_debts(name: str, dob: str) -> List[Dict]:
     _check("life_path", month_r + day_r + year_r)
 
     # Expression: raw sum of all letter values
-    clean = name.lower().replace(" ", "").replace("-", "")
+    clean = plain_letters(name).replace(" ", "").replace("-", "")
     _check("expression", sum(LETTER_VALUES.get(c, 0) for c in clean if c.isalpha()))
 
     # Soul Urge and Personality: raw sums of vowel and consonant letter values
@@ -577,7 +582,7 @@ def calculate_essence_cycles(
     transits: List[Dict] = []
 
     for part in parts:
-        letters = [c.lower() for c in part if c.isalpha()]
+        letters = [c for c in plain_letters(part) if c.isalpha()]
         if not letters:
             continue
 
@@ -632,7 +637,7 @@ def calculate_planes_of_expression(full_name: str) -> Dict:
     Counts and sums letter values per plane to reveal how a person's
     energy is most naturally expressed.
     """
-    letters = [c.lower() for c in full_name if c.isalpha()]
+    letters = [c for c in plain_letters(full_name) if c.isalpha()]
     counts: Dict[str, int] = {p: 0 for p in _PLANE_LETTERS}
     totals: Dict[str, int] = {p: 0 for p in _PLANE_LETTERS}
 
@@ -673,8 +678,8 @@ def calculate_balance_number(full_name: str) -> Dict:
 
     Reveals how a person handles stress and emotional imbalance.
     """
-    parts = [p for p in full_name.split() if p and p[0].isalpha()]
-    first_letters = [p[0].lower() for p in parts]
+    parts = [p for p in plain_letters(full_name).split() if p and p[0].isalpha()]
+    first_letters = [p[0] for p in parts]
     total = sum(LETTER_VALUES.get(c, 0) for c in first_letters)
     balance = reduce_number(total)
     meaning = NUMBER_MEANINGS.get(
@@ -696,7 +701,7 @@ def calculate_intensity_numbers(full_name: str) -> Dict:
     - Most frequent digit(s) = intensities / strengths
     - Absent digit(s) = missing energies / karmic challenges
     """
-    letters = [c.lower() for c in full_name if c.isalpha()]
+    letters = [c for c in plain_letters(full_name) if c.isalpha()]
     digit_counts: Dict[int, int] = {i: 0 for i in range(1, 10)}
 
     for letter in letters:

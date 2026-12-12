@@ -437,7 +437,7 @@ async def draw_tarot_card(
 
         card = TarotCard(
             name=raw_card["card"],
-            suit="Major Arcana",  # All major for now
+            suit=raw_card.get("suit", "Major Arcana"),
             number=raw_card["card_number"],
             upright=not raw_card["reversed"],
             meaning=", ".join(raw_card["keywords"]),

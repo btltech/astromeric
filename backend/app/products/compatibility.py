@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from ..engine.compatibility import calculate_combined_compatibility
+from ..engine.synastry_score import describe, synastry_positions
 from ..interpretation.numerology_library import life_path_pair_reading
 
 
@@ -29,6 +30,13 @@ def build_compatibility(
     - challenges: Potential friction areas
     - recommendations: Actionable advice
     """
+    # Both people's planets at their moment of birth (midday if no time)
+    try:
+        positions_a = synastry_positions(person_a)
+        positions_b = synastry_positions(person_b)
+    except Exception:
+        positions_a = positions_b = None
+
     # Use the Pro-Level combined compatibility engine
     result = calculate_combined_compatibility(
         name1=person_a["name"],
@@ -37,6 +45,8 @@ def build_compatibility(
         dob2=person_b["date_of_birth"],
         relationship_type=relationship_type,
         lang=lang,
+        positions1=positions_a,
+        positions2=positions_b,
     )
 
     # Transform engine output to API response format
@@ -52,6 +62,13 @@ def build_compatibility(
     # Build challenges from numerology friction
     numerology = result.get("numerology", {})
     challenges = []
+
+    # The real contacts between the two charts lead strengths and challenges.
+    cross = score_breakdown.get("chart_connection", {}).get("aspects", [])
+    flowing = [describe(a) for a in cross if a["effect"] > 0][:3]
+    tense = [describe(a) for a in cross if a["effect"] < 0][:2]
+    strengths = flowing + list(strengths or [])
+    challenges.extend(tense)
     if numerology.get("potential_friction"):
         challenges.append(numerology["potential_friction"])
 
@@ -94,8 +111,9 @@ def _data_confidence(person_a: Dict, person_b: Dict) -> Dict[str, Any]:
     note = None
     if missing:
         note = (
-            f"Birth time unknown for {', '.join(missing)}. "
-            "Rising sign and house placements are estimated, which may affect accuracy."
+            f"Birth time unknown for {', '.join(missing)}. Midday is used, so the "
+            "Moon may be a few degrees out (or in the next sign) and the rising "
+            "sign is left out of the chart comparison."
         )
     return {"score": confidence, "note": note}
 
@@ -104,7 +122,22 @@ def _build_dimensions(score_breakdown: Dict, result: Dict) -> List[Dict[str, Any
     """Transform score_breakdown into CompatibilityScore dimensions."""
     dimensions = []
 
-    # Element Harmony (20%)
+    # Aspects between the two charts (30% when both charts are known)
+    chart = score_breakdown.get("chart_connection", {})
+    if chart:
+        top = chart.get("aspects", [])[:2]
+        dimensions.append(
+            {
+                "name": "Chart Connection",
+                "score": float(chart.get("score", 65)),
+                "interpretation": (
+                    " ".join(describe(a) for a in top)
+                    or "Few close contacts between your charts."
+                ),
+            }
+        )
+
+    # Element Harmony
     element = score_breakdown.get("element_harmony", {})
     if element:
         dimensions.append(

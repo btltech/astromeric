@@ -235,17 +235,27 @@ interface AstroApiService {
     ): V2ApiResponse<List<FriendCompatibilityData>>
 
     @GET("v2/habits/list")
-    suspend fun listHabits(): V2ApiResponse<List<HabitResponseData>>
+    suspend fun listHabits(
+        @Header(FriendsOwnerKey.HEADER) ownerKey: String,
+    ): V2ApiResponse<List<HabitResponseData>>
 
     @POST("v2/habits/create")
     suspend fun createHabit(
+        @Header(FriendsOwnerKey.HEADER) ownerKey: String,
         @Body request: CreateHabitRequestData,
     ): V2ApiResponse<HabitResponseData>
 
     @POST("v2/habits/log-entry")
     suspend fun logHabitEntry(
+        @Header(FriendsOwnerKey.HEADER) ownerKey: String,
         @Body request: LogHabitEntryRequestData,
     ): V2ApiResponse<HabitEntryData>
+
+    @DELETE("v2/habits/habit/{habitId}")
+    suspend fun deleteHabit(
+        @Header(FriendsOwnerKey.HEADER) ownerKey: String,
+        @Path("habitId") habitId: String,
+    ): V2ApiResponse<Map<String, Boolean>>
 
     @GET("v2/journal/prompts")
     suspend fun fetchJournalPrompts(
@@ -575,23 +585,33 @@ class AstroRemoteDataSource(
             ).data
         }
 
-    suspend fun listHabits(): Result<List<HabitResponseData>> =
+    suspend fun listHabits(ownerKey: String): Result<List<HabitResponseData>> =
         runCatching {
-            apiService.listHabits().data
+            apiService.listHabits(ownerKey).data
         }
 
-    suspend fun createHabit(request: CreateHabitRequestData): Result<HabitResponseData> =
+    suspend fun createHabit(
+        ownerKey: String,
+        request: CreateHabitRequestData,
+    ): Result<HabitResponseData> =
         runCatching {
-            apiService.createHabit(request).data
+            apiService.createHabit(ownerKey, request).data
+        }
+
+    suspend fun deleteHabit(ownerKey: String, habitId: String): Result<Boolean> =
+        runCatching {
+            apiService.deleteHabit(ownerKey, habitId).data["deleted"] == true
         }
 
     suspend fun logHabitEntry(
+        ownerKey: String,
         habitId: String,
         completed: Boolean,
         note: String? = null,
     ): Result<HabitEntryData> =
         runCatching {
             apiService.logHabitEntry(
+                ownerKey,
                 LogHabitEntryRequestData(
                     habitId = habitId,
                     completed = completed,

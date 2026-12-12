@@ -5,6 +5,8 @@ Advanced timing calculations: Planetary Hours, Void-of-Course Moon, Retrograde d
 """
 
 from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
+from functools import lru_cache
 from typing import Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
@@ -391,6 +393,155 @@ def detect_retrogrades(transit_chart: Dict, lang: str = "en") -> List[Dict]:
     return retrogrades
 
 
+# ---------- True void-of-course Moon ----------
+#
+# The Moon is void of course from its last exact major aspect (conjunction,
+# sextile, square, trine, opposition) to any planet from the Sun to Pluto until
+# it enters the next sign. Moon calendars, CHANI and TimePassages compute it
+# this way; a void period can last minutes or more than a day.
+
+_VOC_BODIES = (
+    ("Sun", 0),
+    ("Mercury", 2),
+    ("Venus", 3),
+    ("Mars", 4),
+    ("Jupiter", 5),
+    ("Saturn", 6),
+    ("Uranus", 7),
+    ("Neptune", 8),
+    ("Pluto", 9),
+)
+_VOC_ASPECTS = (
+    (0, "conjunction"),
+    (60, "sextile"),
+    (90, "square"),
+    (120, "trine"),
+    (180, "opposition"),
+)
+_VOC_STEP_HOURS = 1.0
+
+
+def _voc_moment(transit_chart: Dict) -> Optional[datetime]:
+    """The UTC moment a transit chart is cast for; None if it does not say."""
+    raw = (transit_chart.get("metadata") or {}).get("datetime")
+    if not raw:
+        return None
+    try:
+        moment = datetime.fromisoformat(str(raw))
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=dt_timezone.utc)
+    return moment.astimezone(dt_timezone.utc)
+
+
+def _signed(angle: float) -> float:
+    """Angle folded into -180..180."""
+    return (angle + 180.0) % 360.0 - 180.0
+
+
+@lru_cache(maxsize=256)
+def _exact_moon_aspects(
+    start_jd: float, end_jd: float
+) -> Tuple[Tuple[float, str, str], ...]:
+    """Exact major Moon aspects between two Julian days, in time order."""
+    import swisseph as swe
+
+    def lon(jd: float, body: int) -> float:
+        return swe.calc_ut(jd, body)[0][0] % 360.0
+
+    samples = max(2, int((end_jd - start_jd) * 24 / _VOC_STEP_HOURS) + 1)
+    step = (end_jd - start_jd) / samples
+    exact: List[Tuple[float, str, str]] = []
+    for name, body in _VOC_BODIES:
+        for angle, aspect in _VOC_ASPECTS:
+            for target in {angle % 360, (-angle) % 360}:
+
+                def gap(jd: float) -> float:
+                    return _signed(lon(jd, swe.MOON) - lon(jd, body) - target)
+
+                prev_jd, prev_gap = start_jd, gap(start_jd)
+                for i in range(1, samples + 1):
+                    cur_jd = start_jd + i * step
+                    cur_gap = gap(cur_jd)
+                    if prev_gap < 0 <= cur_gap and cur_gap - prev_gap < 90:
+                        lo, hi = prev_jd, cur_jd
+                        for _ in range(40):
+                            mid = (lo + hi) / 2
+                            if gap(mid) < 0:
+                                lo = mid
+                            else:
+                                hi = mid
+                        exact.append(((lo + hi) / 2, name, aspect))
+                    prev_jd, prev_gap = cur_jd, cur_gap
+    return tuple(sorted(exact))
+
+
+def true_void_of_course(moment: datetime) -> Optional[Dict]:
+    """Exact void-of-course period around `moment` (UTC), or None without swisseph."""
+    try:
+        import swisseph as swe
+    except ImportError:
+        return None
+
+    def jd_of(t: datetime) -> float:
+        return swe.julday(
+            t.year, t.month, t.day, t.hour + t.minute / 60 + t.second / 3600
+        )
+
+    def moon_lon(jd: float) -> float:
+        return swe.calc_ut(jd, swe.MOON)[0][0] % 360.0
+
+    def lon(jd: float, body: int) -> float:
+        return swe.calc_ut(jd, body)[0][0] % 360.0
+
+    def from_jd(jd: float) -> datetime:
+        y, m, d, h = swe.revjul(jd)
+        return datetime(y, m, d, tzinfo=dt_timezone.utc) + timedelta(hours=h)
+
+    def ingress(jd: float, direction: int) -> float:
+        """Julian day the Moon crosses a sign boundary after (1) or before (-1) jd."""
+        sign = int(moon_lon(jd) // 30)
+        target = (sign + (1 if direction > 0 else 0)) * 30.0
+        guess = jd
+        for _ in range(30):
+            gap = _signed(target - moon_lon(guess))
+            if direction > 0 and gap <= 0 and guess == jd:
+                gap += 360.0
+            if direction < 0 and gap >= 0 and guess == jd:
+                gap -= 360.0
+            step = gap / 13.2
+            guess += step
+            if abs(step) < 1e-6:
+                break
+        return guess
+
+    now_jd = jd_of(moment)
+    start_jd = ingress(now_jd, -1)
+    end_jd = ingress(now_jd, 1)
+
+    # Every exact Moon aspect while it is in this sign (cached per sign).
+    exact = list(_exact_moon_aspects(round(start_jd, 4), round(end_jd, 4)))
+    last = exact[-1] if exact else None
+    void_start_jd = last[0] if last else start_jd
+    upcoming = [e for e in exact if e[0] > now_jd]
+    return {
+        "is_void": void_start_jd <= now_jd < end_jd,
+        "void_start": from_jd(void_start_jd),
+        "void_end": from_jd(end_jd),
+        "last_aspect": (
+            {"planet": last[1], "aspect": last[2], "exact_at": from_jd(last[0])}
+            if last
+            else None
+        ),
+        "upcoming_aspects": [
+            {"planet": n, "aspect": a, "exact_at": from_jd(jd)} for jd, n, a in upcoming
+        ],
+        "moon_longitude": moon_lon(now_jd),
+        "now": moment,
+    }
+
+
 def calculate_void_of_course_moon(transit_chart: Dict, lang: str = "en") -> Dict:
     """
     Calculate if the Moon is void-of-course (VOC).
@@ -450,7 +601,7 @@ def calculate_void_of_course_moon(transit_chart: Dict, lang: str = "en") -> Dict
                         }
                     )
 
-    # Moon is void if no applying aspects AND Moon is in late degrees of sign
+    # Without the ephemeris: Moon void if no applying aspects in late degrees
     is_void = len(applying_aspects) == 0 and moon_sign_degree >= 28
 
     # Estimate void duration (rough: Moon moves ~12-15 degrees per day)
@@ -460,6 +611,43 @@ def calculate_void_of_course_moon(transit_chart: Dict, lang: str = "en") -> Dict
     next_sign_index = (ZODIAC_ORDER.index(moon_sign) + 1) % 12
     next_sign = ZODIAC_ORDER[next_sign_index]
 
+    exact = None
+    try:
+        moment = _voc_moment(transit_chart)
+        exact = true_void_of_course(moment) if moment else None
+    except Exception:
+        exact = None
+    extra: Dict = {}
+    if exact:
+        is_void = exact["is_void"]
+        now = exact["now"]
+        hours_until_sign_change = (exact["void_end"] - now).total_seconds() / 3600
+        applying_aspects = [
+            {
+                "planet": a["planet"],
+                "aspect": a["aspect"],
+                "hours_until_exact": round(
+                    (a["exact_at"] - now).total_seconds() / 3600, 1
+                ),
+            }
+            for a in exact["upcoming_aspects"]
+        ]
+        extra = {
+            "void_start": exact["void_start"].isoformat(timespec="minutes"),
+            "void_end": exact["void_end"].isoformat(timespec="minutes"),
+            "last_aspect": (
+                {
+                    "planet": exact["last_aspect"]["planet"],
+                    "aspect": exact["last_aspect"]["aspect"],
+                    "exact_at": exact["last_aspect"]["exact_at"].isoformat(
+                        timespec="minutes"
+                    ),
+                }
+                if exact["last_aspect"]
+                else None
+            ),
+        }
+
     if is_void:
         advice_key = "voc_advice_void"
         advice_trans = get_translation(lang, advice_key)
@@ -467,7 +655,7 @@ def calculate_void_of_course_moon(transit_chart: Dict, lang: str = "en") -> Dict
             advice = advice_trans[0].format(sign=moon_sign)
         else:
             advice = (
-                f"Moon is void-of-course in late {moon_sign}. "
+                f"Moon is void-of-course in {moon_sign} until it enters {next_sign}. "
                 f"Avoid starting new projects, signing contracts, or making major decisions. "
                 f"Good for: routine tasks, rest, meditation, finishing existing work."
             )
@@ -489,6 +677,7 @@ def calculate_void_of_course_moon(transit_chart: Dict, lang: str = "en") -> Dict
             round(hours_until_sign_change, 1) if is_void else None
         ),
         "advice": advice,
+        **extra,
     }
 
 

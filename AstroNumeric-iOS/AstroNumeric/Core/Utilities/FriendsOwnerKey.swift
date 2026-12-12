@@ -25,6 +25,15 @@ enum FriendsOwnerKey {
         return derive(secret: secret, profileId: profileId)
     }
 
+    /// Owner key for this install's habit list (habits belong to the device, not a
+    /// profile): SHA-256("<secret>:habits"). Nil if the Keychain is unavailable.
+    static func habitsOwnerId(service: String = defaultService) -> String? {
+        guard let secret = installSecret(service: service) else { return nil }
+        var input = secret
+        input.append(Data(":habits".utf8))
+        return SHA256.hash(data: input).map { String(format: "%02x", $0) }.joined()
+    }
+
     static func derive(secret: Data, profileId: Int) -> String {
         var input = secret
         input.append(Data(":\(profileId)".utf8))

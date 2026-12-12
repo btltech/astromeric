@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import com.astromeric.android.BuildConfig
 import com.astromeric.android.core.data.security.AIAccess
+import com.astromeric.android.core.data.security.FriendsOwnerKey
 import com.astromeric.android.core.data.billing.SubscriptionRepository
 import com.astromeric.android.core.localization.AppLanguageManager
 import com.astromeric.android.core.data.local.AstroDatabase
@@ -64,6 +65,7 @@ class AppContainer(application: Application) {
     val habitRepository = HabitRepository(
         preferencesStore = preferencesStore,
         remoteDataSource = remoteDataSource,
+        habitsOwnerKey = { FriendsOwnerKey.habitsOwnerId(application) },
     )
 
     val journalRepository = JournalRepository(

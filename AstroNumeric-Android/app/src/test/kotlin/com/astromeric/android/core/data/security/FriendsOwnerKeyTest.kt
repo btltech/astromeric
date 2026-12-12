@@ -73,4 +73,14 @@ class FriendsOwnerKeyTest {
     fun neverFallsBackToTheProfileIdWhenTheSecretCannotBeStored() {
         assertNull(FriendsOwnerKey.ownerId(MemoryStore(canWrite = false), 1))
     }
+    @Test
+    fun habitsKeyMatchesIosAndDiffersFromProfileKeys() {
+        // SHA-256 of the 32 bytes 0x00..0x1f followed by ":habits".
+        val store = MemoryStore(secret = secret.copyOf())
+        val key = FriendsOwnerKey.habitsOwnerId(store)
+        assertEquals("ab555499a05b4ae765a29429cab35c490e56a4e38d66bf1c2f8f5c10eed8061f", key)
+        assertTrue(serverRule.matches(key!!))
+        assertNotEquals(key, FriendsOwnerKey.derive(secret, 0))
+        assertNull(FriendsOwnerKey.habitsOwnerId(MemoryStore(canWrite = false)))
+    }
 }
