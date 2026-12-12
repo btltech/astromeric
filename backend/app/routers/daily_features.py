@@ -783,7 +783,7 @@ async def get_weekly_vibe_forecast(
                     scope="daily",
                     target_date=date_str,
                 )
-                # overall_score is already on a 3.0–9.5 scale
+                # overall_score is out of 10
                 raw_score = result.get("overall_score", 5.0)
                 # Convert to 0-100 for consistency with ForecastDay model
                 score = int(round(raw_score * 10))
