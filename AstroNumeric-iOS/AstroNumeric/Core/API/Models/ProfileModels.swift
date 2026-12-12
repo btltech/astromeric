@@ -131,6 +131,9 @@ struct ProfilePayload: Codable {
     let timezone: String?
     let houseSystem: String?
     var date: String?
+    /// Where the device is now. The server uses it for "today", sunrise and
+    /// planetary hours; the birth chart still uses the birth place.
+    var currentTimezone: String?
 
     init(
         name: String,
@@ -141,7 +144,8 @@ struct ProfilePayload: Codable {
         longitude: Double?,
         timezone: String?,
         houseSystem: String? = nil,
-        date: String? = nil
+        date: String? = nil,
+        currentTimezone: String? = TimeZone.current.identifier
     ) {
         self.name = name
         self.dateOfBirth = dateOfBirth
@@ -152,6 +156,7 @@ struct ProfilePayload: Codable {
         self.timezone = timezone
         self.houseSystem = houseSystem
         self.date = date
+        self.currentTimezone = currentTimezone
     }
     
     enum CodingKeys: String, CodingKey {
@@ -164,6 +169,7 @@ struct ProfilePayload: Codable {
         case timezone
         case houseSystem = "house_system"
         case date
+        case currentTimezone = "current_timezone"
     }
 }
 

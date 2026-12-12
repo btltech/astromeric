@@ -5,10 +5,12 @@ Builds daily/weekly forecasts using transit-to-natal aspects, numerology cycles,
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from ..chart_service import build_natal_chart, build_transit_chart
+from ..engine.current_place import current_place
 from ..engine.guidance import get_daily_guidance
 from ..numerology_engine import build_numerology
 from ..rule_engine import RuleEngine
@@ -34,7 +36,8 @@ def build_forecast(
     If `target_date` is omitted, uses today's date in the user's timezone.
     Forecast calculations are anchored at local noon to avoid DST/midnight edge-cases.
     """
-    anchor = _resolve_anchor_datetime(profile, target_date)
+    here = current_place(profile)
+    anchor = _resolve_anchor_datetime(here, target_date)
     natal = build_natal_chart(profile)
     transit = build_transit_chart(profile, anchor)
     numerology = build_numerology(profile["name"], profile["date_of_birth"], anchor)
@@ -70,72 +73,14 @@ def build_forecast(
         transit,
         numerology,
         scope,
-        latitude=profile.get("latitude"),
-        longitude=profile.get("longitude"),
-        timezone=profile.get("timezone", "UTC"),
+        latitude=here["latitude"],
+        longitude=here["longitude"],
+        timezone=here["timezone"],
         lang=lang,
     )
 
-    # Calculate overall_score (0-10 scale) from topic scores, numerology, and personal cycles
-    # Extract personal day number for variance
-    personal_day = numerology.get("cycles", {}).get("personal_day", {}).get("number", 5)
-    personal_month = (
-        numerology.get("cycles", {}).get("personal_month", {}).get("number", 5)
-    )
-    (numerology.get("cycles", {}).get("personal_year", {}).get("number", 5))
-
-    # Topic score contribution (smoothed transits)
-    # Raw topic scores typically range from 0-30, normalize to 0-1 scale
-    topic_values = list(smoothed.values()) if smoothed else [0.0]
-    avg_topic = sum(topic_values) / len(topic_values) if topic_values else 0.0
-    normalized_topic = min(1.0, avg_topic / 20.0)  # Normalize: 20+ = excellent
-
-    # Numerology bonus from personal day/month/year cycles
-    numerology_bias = _numerology_bias(numerology)
-    numerology_bonus = sum(numerology_bias.values()) / 4
-
-    # Personal day influence (1-9 each contribute differently)
-    # Days 1, 3, 5, 9 are generally higher energy; 4, 7, 8 are more challenging
-    personal_day_modifier = {
-        1: 1.2,
-        2: 0.3,
-        3: 1.0,
-        4: -0.4,
-        5: 0.7,
-        6: 0.4,
-        7: -0.3,
-        8: 0.2,
-        9: 0.9,
-    }.get(personal_day, 0.0)
-
-    # Personal month adds longer-term influence
-    personal_month_modifier = {
-        1: 0.5,
-        2: 0.15,
-        3: 0.4,
-        4: -0.2,
-        5: 0.3,
-        6: 0.2,
-        7: -0.15,
-        8: 0.1,
-        9: 0.35,
-    }.get(personal_month, 0.0)
-
-    # Calculate score on 0-10 scale
-    # Base: normalized transit score (0-2.5 contribution)
-    base_score = 5.0 + (normalized_topic * 2.5)
-    # Add personal day influence (major variance, -0.4 to +1.2)
-    base_score += personal_day_modifier
-    # Add personal month influence (moderate, -0.2 to +0.5)
-    base_score += personal_month_modifier
-    # Add numerology topic bias (minor, 0-0.3)
-    base_score += numerology_bonus * 1.5
-
-    # Clamp to 3.0-9.5 range for realistic variance
-    overall_score = max(3.0, min(9.5, base_score))
-
-    # Round to one decimal
-    overall_score = round(overall_score, 1)
+    balance = _transit_balance(result)
+    overall_score = _overall_score(balance, numerology, scope)
 
     return {
         "scope": scope,
@@ -144,7 +89,7 @@ def build_forecast(
         "theme": _top_theme(result),
         "numerology": numerology,
         "charts": {"natal": natal, "transit": transit},
-        "ratings": _ratings(smoothed, numerology),
+        "ratings": _ratings(result, numerology),
         "guidance": guidance,
         "overall_score": overall_score,
     }
@@ -292,14 +237,110 @@ def _top_theme(result: Dict) -> str:
     return result["top_themes"][0]["text"]
 
 
-def _ratings(topic_scores: Dict, numerology: Dict) -> Dict:
-    ratings = {}
-    base = {"love": 2.0, "career": 1.8, "emotional": 2.0, "general": 1.9}
+# --- Day score ---------------------------------------------------------------
+#
+# The score answers one question: how does today's sky sit against this birth
+# chart? Only transit aspects count. The birth chart's own placements never
+# change, so they say nothing about one day versus another, and the hard
+# aspects (squares, oppositions) pull the score down instead of adding to it.
+
+# A hard aspect weighs twice an easy one: an easy aspect spreads its weight
+# over several topics (about 1.1 in all), a hard one carries about 0.8.
+_STRAIN_FACTOR = 2.0
+# Typical balance, measured over a year of charts, so that an ordinary day,
+# week or month lands in the middle of the scale.
+_BALANCE_MIDPOINT = -0.3
+_BALANCE_SPREAD = 7.0
+_SCORE_MIDDLE = 6.0
+_SCORE_REACH = 2.9
+_SCORE_MIN = 2.5
+_SCORE_MAX = 9.8
+
+# Numerology nudges the score; it does not set it. Each table averages zero.
+_PERSONAL_DAY_NUDGE = {
+    1: 0.3,
+    2: -0.05,
+    3: 0.25,
+    4: -0.3,
+    5: 0.1,
+    6: 0.0,
+    7: -0.25,
+    8: -0.1,
+    9: 0.05,
+}
+_PERSONAL_MONTH_NUDGE = {
+    1: 0.15,
+    2: 0.0,
+    3: 0.1,
+    4: -0.15,
+    5: 0.05,
+    6: 0.0,
+    7: -0.1,
+    8: -0.05,
+    9: 0.0,
+}
+
+_RATED_TOPICS = ("love", "career", "emotional", "general")
+# Typical supportive transit weight per topic on an ordinary day.
+_TOPIC_TYPICAL = {"love": 1.6, "career": 1.5, "emotional": 1.7, "general": 3.3}
+_STRAIN_TYPICAL = 3.5
+
+
+def _is_transit_block(block: Dict) -> bool:
+    return str(block.get("source", "")).startswith("Transit")
+
+
+def _transit_balance(result: Dict) -> Dict[str, float]:
+    """Supportive and hard transit weight for the moment the result describes."""
+    support = 0.0
+    strain = 0.0
+    topics = {topic: 0.0 for topic in _RATED_TOPICS}
+    for block in result.get("selected_blocks", []):
+        if not _is_transit_block(block):
+            continue
+        weight = block.get("weight", 1.0)
+        for topic, value in block.get("weights", {}).items():
+            if topic == "challenge":
+                strain += weight * value
+                continue
+            support += weight * value
+            if topic in topics:
+                topics[topic] += weight * value
+    return {"support": support, "strain": strain, "topics": topics}
+
+
+def _overall_score(balance: Dict, numerology: Dict, scope: str = "daily") -> float:
+    """Score out of 10: about 6 on an ordinary day, low when hard aspects lead."""
+    net = balance["support"] - _STRAIN_FACTOR * balance["strain"]
+    score = _SCORE_MIDDLE + _SCORE_REACH * math.tanh(
+        (net - _BALANCE_MIDPOINT) / _BALANCE_SPREAD
+    )
+
+    cycles = numerology.get("cycles", {})
+    personal_day = cycles.get("personal_day", {}).get("number")
+    personal_month = cycles.get("personal_month", {}).get("number")
+    if scope == "daily":
+        score += _PERSONAL_DAY_NUDGE.get(personal_day, 0.0)
+    score += _PERSONAL_MONTH_NUDGE.get(personal_month, 0.0)
+
+    return round(max(_SCORE_MIN, min(_SCORE_MAX, score)), 1)
+
+
+def _ratings(result: Dict, numerology: Dict) -> Dict:
+    """One to five per topic: 3 is an ordinary day for that topic."""
+    balance = _transit_balance(result)
     bias = _numerology_bias(numerology)
-    for key, val in topic_scores.items():
-        scaled = base.get(key, 1.8) + max(-1.2, min(1.2, val)) + bias.get(key, 0.0)
-        floor = 2 if key == "love" else 1
-        ratings[key] = max(floor, min(5, int(round(scaled))))
+    strain = balance["strain"] / _STRAIN_TYPICAL - 1.0
+    topics = dict(balance["topics"])
+    # Few transits speak to feelings directly, so the emotional rating also
+    # leans on the general tone of the day.
+    topics["emotional"] += 0.5 * topics["general"]
+    ratings = {}
+    for topic in _RATED_TOPICS:
+        support = topics[topic] / _TOPIC_TYPICAL[topic] - 1.0
+        scaled = 3.0 + 1.5 * max(-1.0, min(1.5, support)) - 1.2 * strain
+        scaled += 2.5 * bias.get(topic, 0.0)
+        ratings[topic] = max(1, min(5, int(round(scaled))))
     return ratings
 
 

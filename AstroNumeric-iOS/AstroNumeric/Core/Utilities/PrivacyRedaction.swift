@@ -84,7 +84,10 @@ extension Profile {
             latitude: latitude,
             longitude: longitude,
             timezone: timezone,
-            houseSystem: houseSystem
+            houseSystem: houseSystem,
+            // The device timezone hints at where someone lives; leave it out
+            // when they have asked to hide sensitive details.
+            currentTimezone: hideSensitive ? nil : TimeZone.current.identifier
         )
     }
 }

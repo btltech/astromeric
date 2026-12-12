@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from ..exceptions import StructuredLogger
 from ..schemas import ApiResponse, ProfilePayload, ResponseStatus, Timestamp
+from ..engine.current_place import current_place
 
 logger = StructuredLogger(__name__)
 router = APIRouter(prefix="/v2/daily", tags=["Daily Features"])
@@ -139,9 +140,9 @@ def _resolve_profile_now(
     profile: Optional[ProfilePayload],
     now_utc: Optional[datetime] = None,
 ) -> tuple[datetime, datetime]:
-    """Return `(utc_now, profile_local_now)` using the profile timezone when available."""
+    """Return `(utc_now, local_now)` where the person is now (else the birth timezone)."""
     utc_now = now_utc or datetime.now(timezone.utc)
-    timezone_name = profile.timezone if profile and profile.timezone else "UTC"
+    timezone_name = current_place(profile)["timezone"] if profile else "UTC"
     try:
         local_now = utc_now.astimezone(ZoneInfo(timezone_name))
     except Exception:
@@ -638,10 +639,11 @@ async def get_daily_reading(
             personal_year=personal_year,
         )
 
-        # Power hours (fallback to defaults if no location)
-        latitude = profile.latitude if profile else 0.0
-        longitude = profile.longitude if profile else 0.0
-        tz = profile.timezone if profile and profile.timezone else "UTC"
+        # Power hours where the person is now (fallback to defaults if no location)
+        here = current_place(profile) if profile else {}
+        latitude = here.get("latitude") if profile else 0.0
+        longitude = here.get("longitude") if profile else 0.0
+        tz = here.get("timezone") or "UTC"
         power_hours_raw = get_power_hours(
             datetime.combine(reference_date, datetime.min.time()).replace(
                 tzinfo=timezone.utc
@@ -741,6 +743,7 @@ async def get_weekly_vibe_forecast(
             "longitude": profile.longitude or -74.006,
             "timezone": profile.timezone or "UTC",
             "house_system": profile.house_system or "Placidus",
+            "current_timezone": profile.current_timezone,
         }
 
         # Vibe label mapping
@@ -783,7 +786,7 @@ async def get_weekly_vibe_forecast(
                     scope="daily",
                     target_date=date_str,
                 )
-                # overall_score is already on a 3.0–9.5 scale
+                # overall_score is out of 10
                 raw_score = result.get("overall_score", 5.0)
                 # Convert to 0-100 for consistency with ForecastDay model
                 score = int(round(raw_score * 10))

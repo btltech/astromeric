@@ -671,6 +671,17 @@ def _validate_profile(profile: Dict) -> None:
         raise ValueError("; ".join(errors))
 
 
+def _house_cusp_longitudes(houses: List[Dict]) -> List[float]:
+    """Ecliptic longitude of each of the twelve house cusps, first house first."""
+    cusps = []
+    for i, house in enumerate(houses):
+        sign_index = (
+            ZODIAC_SIGNS.index(house["sign"]) if house["sign"] in ZODIAC_SIGNS else i
+        )
+        cusps.append((sign_index * 30 + house.get("degree", 0.0)) % 360)
+    return cusps or [i * 30.0 for i in range(12)]
+
+
 def _get_house_for_longitude(planet_lon: float, house_cusps: List[float]) -> int:
     """Determine which house a planet is in based on its longitude and house cusps."""
     for i in range(12):
@@ -705,16 +716,55 @@ def _build_chart(dt: datetime, profile: Dict, chart_type: str) -> Dict:
 
     try:
         return _chart_with_flatlib(dt, profile, chart_type)
-    except ValueError as e:
-        # Flatlib can raise math domain errors for polar regions; fall back to a simplified chart.
-        if "math domain" in str(e) or abs(float(profile.get("latitude") or 0)) >= 66:
-            return _chart_polar_fallback(dt, profile, chart_type)
-        raise
     except Exception as e:
+        # Placidus and the other time-based house systems have no answer near
+        # the poles. The planets are unaffected, so keep them and change only
+        # the houses.
+        if _is_house_failure(e, profile):
+            return _chart_polar_fallback(dt, profile, chart_type)
+        if isinstance(e, ValueError):
+            raise
         import traceback
 
         traceback.print_exc()
         raise RuntimeError(f"Chart calculation failed: {str(e)}")
+
+
+POLAR_HOUSE_SYSTEM = "porphyry"
+
+_FLATLIB_OBJECTS = (
+    [
+        const.SUN,
+        const.MOON,
+        const.MERCURY,
+        const.VENUS,
+        const.MARS,
+        const.JUPITER,
+        const.SATURN,
+        const.URANUS,
+        const.NEPTUNE,
+        const.PLUTO,
+        const.CHIRON,
+        const.NORTH_NODE,
+        const.SOUTH_NODE,
+    ]
+    if HAS_FLATLIB
+    else []
+)
+
+
+def _is_house_failure(error: Exception, profile: Dict) -> bool:
+    """True when the house system, not the planets, is what could not be computed."""
+    if (profile.get("house_system") or "Placidus").lower() == POLAR_HOUSE_SYSTEM:
+        return False
+    message = str(error)
+    if "swisseph.houses" in message or "math domain" in message:
+        return True
+    return (
+        isinstance(error, ValueError)
+        and "Unsupported house_system" not in message
+        and abs(float(profile.get("latitude") or 0)) >= 66
+    )
 
 
 def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
@@ -741,7 +791,10 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
     house_sys = _resolve_house_system(profile.get("house_system"))
 
     # Create chart with all planets
-    chart = Chart(flat_dt, pos, hsys=house_sys, IDs=const.LIST_OBJECTS)
+    # Ask only for the bodies used below. flatlib's own Part of Fortune and
+    # Syzygy need to know whether the Sun is up, which has no answer during
+    # the midnight sun or polar night and stops the whole chart.
+    chart = Chart(flat_dt, pos, hsys=house_sys, IDs=_FLATLIB_OBJECTS)
 
     # Extract planets
     planets = []
@@ -829,23 +882,25 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
                 }
             )
 
+    # One rule for the whole chart: a body belongs to the house whose cusp it
+    # has passed (as Astro.com, Co-Star and TimePassages place them). flatlib
+    # moves a body into the next house from 5 degrees before the cusp, which
+    # disagreed with the points and asteroids placed below.
+    _h_cusps = _house_cusp_longitudes(houses)
+    for body in planets + points:
+        body["house"] = _get_house_for_longitude(body["absolute_degree"], _h_cusps)
+
     # Extract major asteroids via pyswisseph (require .se1 asteroid ephemeris files)
     if HAS_SWISSEPH:
         try:
+            # Julian day is counted in UTC, not the local clock time.
+            _dt_utc = dt_local.astimezone(timezone.utc)
             _jd = swe.julday(
-                dt_local.year,
-                dt_local.month,
-                dt_local.day,
-                dt_local.hour + dt_local.minute / 60.0 + dt_local.second / 3600.0,
+                _dt_utc.year,
+                _dt_utc.month,
+                _dt_utc.day,
+                _dt_utc.hour + _dt_utc.minute / 60.0 + _dt_utc.second / 3600.0,
             )
-            _h_cusps = []
-            for _h in houses:
-                _s_idx = (
-                    ZODIAC_SIGNS.index(_h["sign"])
-                    if _h["sign"] in ZODIAC_SIGNS
-                    else _h["house"] - 1
-                )
-                _h_cusps.append((_s_idx * 30 + _h.get("degree", 0.0)) % 360)
             for ast_name, ast_body in ASTEROID_POINTS.items():
                 try:
                     _res, _ = swe.calc_ut(_jd, ast_body)
@@ -856,11 +911,7 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
                             "sign": ZODIAC_SIGNS[int(_lon / 30) % 12],
                             "degree": round(_lon % 30, 4),
                             "absolute_degree": round(_lon, 4),
-                            "house": (
-                                _get_house_for_longitude(_lon, _h_cusps)
-                                if _h_cusps
-                                else None
-                            ),
+                            "house": _get_house_for_longitude(_lon, _h_cusps),
                             "retrograde": bool(_res[3] < 0) if len(_res) > 3 else False,
                         }
                     )
@@ -917,18 +968,7 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
             )
             pof_sign = ZODIAC_SIGNS[int(pof_lon / 30) % 12]
             pof_degree = pof_lon % 30
-            # House cusps from extracted houses (use ZODIAC_SIGNS offset as fallback)
-            house_cusps = []
-            for i, h in enumerate(houses):
-                sign_offset = (
-                    ZODIAC_SIGNS.index(h["sign"]) * 30
-                    if h["sign"] in ZODIAC_SIGNS
-                    else i * 30
-                )
-                house_cusps.append((sign_offset + h.get("degree", 0.0)) % 360)
-            if not house_cusps:
-                house_cusps = [i * 30.0 for i in range(12)]
-            pof_house = _get_house_for_longitude(pof_lon, house_cusps)
+            pof_house = _get_house_for_longitude(pof_lon, _h_cusps)
             points.append(
                 {
                     "name": "Part of Fortune",
@@ -1078,12 +1118,26 @@ def _tzinfo_from_name(tz_name: Optional[str]):
 
 
 def _chart_polar_fallback(dt: datetime, profile: Dict, chart_type: str) -> Dict:
-    """Gracefully degrade charts for extreme latitudes where flatlib errors."""
-    # Use equal-house with synthetic cusps; keep planets from stub to avoid math errors.
-    base = _chart_stub(dt, profile, chart_type)
-    base["metadata"]["provider"] = "polar-fallback"
-    base["metadata"]["note"] = "Polar latitude fallback; positions approximated"
-    return base
+    """Chart for a place where the requested house system cannot be computed.
+
+    The planets are calculated exactly as anywhere else. Only the houses change,
+    to Porphyry, which is what the Swiss Ephemeris and Astro.com fall back to
+    beyond the polar circles.
+    """
+    requested = profile.get("house_system") or "Placidus"
+    try:
+        chart = _chart_with_flatlib(
+            dt, {**profile, "house_system": POLAR_HOUSE_SYSTEM}, chart_type
+        )
+    except Exception as e:
+        raise RuntimeError(f"Chart calculation failed: {str(e)}")
+    chart["metadata"]["house_system"] = "Porphyry"
+    chart["metadata"]["house_system_requested"] = requested
+    chart["metadata"]["note"] = (
+        f"{requested} houses cannot be calculated this close to the poles, "
+        "so Porphyry houses are used. Planet positions are exact."
+    )
+    return chart
 
 
 def _compute_aspects(

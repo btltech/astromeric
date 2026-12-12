@@ -148,4 +148,67 @@ final class EphemerisEngineTests: XCTestCase {
         XCTAssertEqual(northNode.house, 7)
         XCTAssertEqual(northNode.absoluteDegree ?? 0, 294.2382, accuracy: 0.35)
     }
+
+    // MARK: - Planetary hours (Timing Advisor)
+
+    private func londonCalendar() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    private func at(_ calendar: Calendar, _ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!
+    }
+
+    func testPlanetaryHourStartsWithTheDayRulerAtSunrise() {
+        let calendar = londonCalendar()
+        // Monday 15 June 2026, fixed 6 AM / 6 PM hours: first hour is the Moon's.
+        let ruler = TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 15, 6, 30), calendar: calendar) { _ in nil }
+        XCTAssertEqual(ruler, "Moon")
+    }
+
+    func testBeforeSunriseIsStillThePreviousNight() {
+        let calendar = londonCalendar()
+        // 5 AM on Monday is the last night hour of Sunday: Sun day -> 24th hour is Mercury.
+        let ruler = TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 15, 5, 30), calendar: calendar) { _ in nil }
+        XCTAssertEqual(ruler, "Mercury")
+    }
+
+    func testEachDayUsesItsOwnSunrise() {
+        let calendar = londonCalendar()
+        let monday = calendar.startOfDay(for: at(calendar, 2026, 6, 15, 12))
+        let tuesday = calendar.date(byAdding: .day, value: 1, to: monday)!
+        let times: [Date: EphemerisEngine.SolarTimes] = [
+            monday: .init(sunrise: at(calendar, 2026, 6, 15, 4, 43), sunset: at(calendar, 2026, 6, 15, 21, 20)),
+            tuesday: .init(sunrise: at(calendar, 2026, 6, 16, 9, 0), sunset: at(calendar, 2026, 6, 16, 15, 0)),
+        ]
+        // Tuesday's day hours are 30 minutes long here. 9:10 is in the first,
+        // ruled by Mars (Tuesday's ruler); 9:30 starts the second, the Sun's.
+        // With Monday's sunrise reused, 9:10 would be a later hour of the day.
+        XCTAssertEqual(TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 9, 10), calendar: calendar) { times[$0] }, "Mars")
+        XCTAssertEqual(TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 9, 30), calendar: calendar) { times[$0] }, "Sun")
+        // 8:50 is before Tuesday's sunrise: Monday's last night hour (Moon day, 24th hour: Jupiter, just before Tuesday's Mars).
+        XCTAssertEqual(TimingEngine.planetaryHourRuler(at: at(calendar, 2026, 6, 16, 8, 50), calendar: calendar) { times[$0] }, "Jupiter")
+    }
+
+    func testNoBirthplaceMeansNoMadeUpSunrise() {
+        let profile = Profile(
+            id: 44, name: "No Place", dateOfBirth: "1991-04-03", timeOfBirth: nil, timeConfidence: nil,
+            placeOfBirth: nil, latitude: nil, longitude: nil, timezone: nil, houseSystem: nil
+        )
+        XCTAssertNil(TimingEngine.sunriseLocation(profile: profile, deviceTimeZone: .current, at: Date()))
+    }
+
+    func testSunriseFollowsTheDeviceTimeZone() {
+        let profile = Profile(
+            id: 45, name: "Lagos Born", dateOfBirth: "1990-04-12", timeOfBirth: "08:30", timeConfidence: "exact",
+            placeOfBirth: "Lagos", latitude: 6.5244, longitude: 3.3792, timezone: "Africa/Lagos", houseSystem: nil
+        )
+        let winter = londonCalendar().date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 12))!
+        let home = TimingEngine.sunriseLocation(profile: profile, deviceTimeZone: TimeZone(identifier: "Africa/Lagos")!, at: winter)
+        XCTAssertEqual(home?.longitude ?? 0, 3.3792, accuracy: 0.001)
+        let tokyo = TimingEngine.sunriseLocation(profile: profile, deviceTimeZone: TimeZone(identifier: "Asia/Tokyo")!, at: winter)
+        XCTAssertEqual(tokyo?.longitude ?? 0, 135, accuracy: 0.001)
+    }
 }
