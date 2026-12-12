@@ -7,7 +7,7 @@ major transits, and personalized themes.
 
 import calendar
 from zoneinfo import ZoneInfo
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional
 
 from .yearly_transits import (
@@ -569,18 +569,40 @@ def _solar_return_section(
         local = moment.astimezone(ZoneInfo(tz_name))
     except Exception:
         tz_name, local = "UTC", moment
+    time_assumed = bool((natal_chart.get("metadata") or {}).get("birth_time_assumed"))
     section = {
         "date": local.strftime("%Y-%m-%d"),
         "time": local.strftime("%H:%M"),
         "timezone": tz_name,
         "moment_utc": moment.isoformat(timespec="minutes"),
+        "approximate": time_assumed,
         "description": (
             f"Your Solar Return, when the Sun comes back to where it was when you "
             f"were born, is on {local.strftime('%B')} {local.day} at "
             f"{local.strftime('%H:%M')} ({tz_name}). Your personal new year starts then."
         ),
     }
-    if not (natal_chart.get("metadata") or {}).get("birth_time_assumed"):
+    if time_assumed:
+        # Without a birth time the natal Sun is only known to about half a
+        # degree, so the return can fall up to ~12 hours either side.
+        early = local - timedelta(hours=12)
+        late = local + timedelta(hours=12)
+        if early.date() == late.date():
+            when = f"around {local.strftime('%B')} {local.day}"
+        elif early.month == late.month:
+            when = f"between {early.strftime('%B')} {early.day} and {late.day}"
+        else:
+            when = (
+                f"between {early.strftime('%B')} {early.day} and "
+                f"{late.strftime('%B')} {late.day}"
+            )
+        section["time"] = None
+        section["description"] = (
+            f"Your Solar Return, when the Sun comes back to where it was when you "
+            f"were born, falls {when}. Add your birth time for the exact moment. "
+            f"Your personal new year starts then."
+        )
+    else:
         try:
             section["chart"] = solar_return_chart(profile, moment)
         except Exception:

@@ -1,6 +1,7 @@
 """Batch 3 of the logic audit: accented names, full tarot deck, transit alerts,
 and the true void-of-course Moon."""
 
+import re
 from datetime import date, datetime, timezone
 
 import pytest
@@ -302,8 +303,15 @@ def test_solar_return_is_the_exact_moment_the_sun_returns():
 
 def test_solar_return_without_a_birth_time_has_no_chart():
     _, forecast = _year_ahead({**PROFILE, "time_of_birth": None})
-    assert "date" in forecast["solar_return"]
-    assert "chart" not in forecast["solar_return"]
+    sr = forecast["solar_return"]
+    assert "date" in sr
+    assert "chart" not in sr
+    # Without a birth time the moment is only known to about half a day,
+    # so no exact clock time is claimed.
+    assert sr["approximate"] is True
+    assert sr["time"] is None
+    assert not re.search(r"\d{1,2}:\d{2}", sr["description"])
+    assert "birth time" in sr["description"]
 
 
 def test_months_list_exact_slow_planet_transits():
@@ -432,3 +440,34 @@ def test_tense_contacts_are_described_as_friction():
         }
     )
     assert "friction" in text
+
+
+def test_year_ahead_and_transit_routes_know_when_the_birth_time_is_missing():
+    """The routes must not fill in noon as if it were a real birth time."""
+    pytest.importorskip("swisseph")
+    from starlette.testclient import TestClient
+
+    from app.main import app
+
+    client = TestClient(app)
+    no_time = {
+        "name": "Mina Example",
+        "date_of_birth": "1995-08-20",
+        "latitude": 40.7128,
+        "longitude": -74.006,
+        "timezone": "America/New_York",
+    }
+    r = client.post("/v2/year-ahead/forecast", json={"profile": no_time, "year": 2026})
+    assert r.status_code == 200
+    sr = r.json()["data"]["solar_return"]
+    assert sr["approximate"] is True and sr["time"] is None
+    assert "chart" not in sr
+    months = r.json()["data"]["monthly_forecasts"]
+    angles = {"Ascendant", "Midheaven"}
+    assert not [t for m in months for t in m["transits"] if t["natal_point"] in angles]
+
+    r = client.post(
+        "/v2/transits/upcoming-exact?days_ahead=60", json={"profile": no_time}
+    )
+    assert r.status_code == 200
+    assert not [t for t in r.json()["data"] if t["natal_point"] in angles]
