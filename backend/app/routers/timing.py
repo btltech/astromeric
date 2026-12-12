@@ -4,12 +4,14 @@ Best times for activities based on planetary hours and transits.
 """
 
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ..chart_service import build_transit_chart
+from ..engine.current_place import local_now
 from ..engine.timing_advisor import (
     ACTIVITY_PROFILES,
     find_best_days,
@@ -47,6 +49,16 @@ def _sky_now(latitude: float, longitude: float, tz: str) -> Dict:
         )
     except Exception:
         return {"planets": []}
+
+
+def _today_here(profile: ProfilePayload, tz: str) -> datetime:
+    """Now on the clock the screen is using: the request's zone, else the person's."""
+    try:
+        if tz and tz != "UTC":
+            return datetime.now(ZoneInfo(tz))
+    except Exception:
+        pass
+    return local_now(profile)
 
 
 class TimingAdviceRequest(BaseModel):
@@ -122,6 +134,7 @@ async def get_timing_advice_endpoint(
         )
 
     personal_day = None
+    personal_year = None
     transit_chart = _sky_now(req.latitude, req.longitude, req.tz)
 
     if req.profile:
@@ -130,11 +143,11 @@ async def get_timing_advice_endpoint(
         numerology = build_numerology(
             profile_dict["name"],
             profile_dict["date_of_birth"],
-            datetime.now(timezone.utc),
+            _today_here(req.profile, req.tz),
         )
-        personal_day = (
-            numerology.get("cycles", {}).get("personal_day", {}).get("number")
-        )
+        cycles = numerology.get("cycles", {})
+        personal_day = cycles.get("personal_day", {}).get("number")
+        personal_year = cycles.get("personal_year", {}).get("number")
 
     advice = get_timing_advice(
         activity=req.activity,
@@ -143,6 +156,7 @@ async def get_timing_advice_endpoint(
         longitude=req.longitude,
         timezone=req.tz,
         personal_day=personal_day,
+        personal_year=personal_year,
     )
 
     return ApiResponse(status=ResponseStatus.SUCCESS, data=advice)
@@ -175,7 +189,7 @@ async def find_best_days_endpoint(
         numerology = build_numerology(
             profile_dict["name"],
             profile_dict["date_of_birth"],
-            datetime.now(timezone.utc),
+            _today_here(req.profile, req.tz),
         )
         personal_year_number = (
             numerology.get("cycles", {}).get("personal_year", {}).get("number")

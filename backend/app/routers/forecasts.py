@@ -247,6 +247,7 @@ async def calculate_daily_forecast(
                 latitude=req.profile.latitude,
                 longitude=req.profile.longitude,
                 lang=getattr(req, "language", "en"),
+                timezone=getattr(req.profile, "timezone", None),
             )
             fusion_tldr = fusion.get("tldr")
             fusion_tracks = fusion.get("tracks") or {}

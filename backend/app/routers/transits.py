@@ -35,6 +35,7 @@ def _profile_to_dict(payload: ProfilePayload) -> Dict:
         "latitude": payload.latitude or 0.0,
         "longitude": payload.longitude or 0.0,
         "timezone": payload.timezone or "UTC",
+        "current_timezone": getattr(payload, "current_timezone", None),
     }
 
 

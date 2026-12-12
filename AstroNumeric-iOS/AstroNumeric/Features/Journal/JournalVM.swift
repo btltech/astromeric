@@ -236,6 +236,26 @@ struct JournalReading: Codable, Identifiable {
 struct JournalPromptsResponse: Codable {
     let scope: String
     let prompts: [String]
+
+    private enum CodingKeys: String, CodingKey { case scope, prompts }
+    private struct PromptItem: Decodable { let text: String }
+
+    init(scope: String, prompts: [String]) {
+        self.scope = scope
+        self.prompts = prompts
+    }
+
+    /// The server sends `{"text", "category"}` objects (as Android and the
+    /// website read them); plain strings are still accepted.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        scope = (try? c.decode(String.self, forKey: .scope)) ?? "daily"
+        if let items = try? c.decode([PromptItem].self, forKey: .prompts) {
+            prompts = items.map(\.text)
+        } else {
+            prompts = try c.decode([String].self, forKey: .prompts)
+        }
+    }
 }
 
 struct JournalEntryResponse: Codable {

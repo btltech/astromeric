@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from ..engine.compatibility import get_life_path_compat
+from ..engine.current_place import local_now
 from ..exceptions import InvalidDateError, StructuredLogger
 from ..interpretation.numerology_library import (
     LIFELONG_POSITIONS,
@@ -338,7 +340,8 @@ async def calculate_numerology_profile(
         )
 
         # Calculate numerology
-        now = datetime.now(timezone.utc)
+        # Personal year, month and day turn over at the person's own midnight.
+        now = local_now(req.profile)
         numerology = build_numerology(
             req.profile.name,
             req.profile.date_of_birth,
@@ -379,16 +382,15 @@ async def calculate_numerology_profile(
 
         # Build personal year data
         personal_year_data = PersonalYearCycle(
-            year=datetime.now(timezone.utc).year,
+            year=now.year,
             cycle_number=personal_year_num,
             interpretation=personal_year_meaning,
             focus_areas=_generate_focus_areas(personal_year_num),
         )
 
         # Get current month/year for time-sensitive calculations
-        now_utc = datetime.now(timezone.utc)
-        current_month = now_utc.month
-        current_year = now_utc.year
+        current_month = now.month
+        current_year = now.year
 
         # Personal month cycle (changes per calendar month)
         personal_month_raw = cycles.get("personal_month", {})
@@ -513,14 +515,16 @@ async def calculate_numerology_profile(
             request_id=request_id,
         )
     except InvalidDateError as e:
-        logger.error(e.message, request_id=request_id, code=e.code, value=e.value)
+        logger.error(
+            e.message, request_id=request_id, code=e.code, value=e.details.get("value")
+        )
         raise HTTPException(
             status_code=400,
             detail={
                 "code": e.code,
                 "message": e.message,
                 "field": "date_of_birth",
-                "value": e.value,
+                "value": e.details.get("value"),
             },
         )
     except Exception as e:
@@ -578,13 +582,13 @@ async def calculate_numerology_compatibility(
         numerology_a = build_numerology(
             req.profile.name,
             req.profile.date_of_birth,
-            datetime.now(timezone.utc),
+            local_now(req.profile),
         )
 
         numerology_b = build_numerology(
             req.person_b.name,
             req.person_b.date_of_birth,
-            datetime.now(timezone.utc),
+            local_now(req.person_b),
         )
 
         # Calculate compatibility score
@@ -595,23 +599,21 @@ async def calculate_numerology_compatibility(
             numerology_b.get("core_numbers", {}).get("life_path", {}).get("number", 1)
         )
 
-        # Simple compatibility algorithm: numbers that match or complement are more compatible
-        compatibility_score = min(
-            1.0, max(0.0, 1.0 - (abs(life_path_a - life_path_b) / 10.0))
-        )
+        # The same Life Path table the Compatibility screen uses, so the two
+        # can never disagree about the same pair.
+        pair = get_life_path_compat(life_path_a, life_path_b, req.language or "en")
+        harmony = int(pair["harmony"])
+        compatibility_score = round(harmony / 100.0, 2)
 
-        if abs(life_path_a - life_path_b) == 0:
-            interpretation = (
-                f"Life path {life_path_a} and {life_path_b} share strong resonance"
-            )
-        elif abs(life_path_a - life_path_b) <= 2:
-            interpretation = (
-                f"Life path {life_path_a} and {life_path_b} have good compatibility"
-            )
+        if harmony >= 85:
+            level = "share strong resonance"
+        elif harmony >= 70:
+            level = "have good compatibility"
+        elif harmony >= 55:
+            level = "have moderate compatibility"
         else:
-            interpretation = (
-                f"Life path {life_path_a} and {life_path_b} have moderate compatibility"
-            )
+            level = "ask for patience with each other"
+        interpretation = f"Life path {life_path_a} and {life_path_b} {level}"
 
         response_data = {
             "person_a": {
@@ -624,8 +626,8 @@ async def calculate_numerology_compatibility(
             },
             "compatibility_score": compatibility_score,
             "interpretation": interpretation,
-            "strengths": numerology_a.get("compatibility_strengths", []),
-            "challenges": numerology_a.get("compatibility_challenges", []),
+            "strengths": [pair["advice"]] if pair.get("advice") else [],
+            "challenges": [pair["friction"]] if pair.get("friction") else [],
         }
 
         return ApiResponse(
@@ -635,14 +637,16 @@ async def calculate_numerology_compatibility(
             request_id=request_id,
         )
     except InvalidDateError as e:
-        logger.error(e.message, request_id=request_id, code=e.code, value=e.value)
+        logger.error(
+            e.message, request_id=request_id, code=e.code, value=e.details.get("value")
+        )
         raise HTTPException(
             status_code=400,
             detail={
                 "code": e.code,
                 "message": e.message,
                 "field": "date_of_birth",
-                "value": e.value,
+                "value": e.details.get("value"),
             },
         )
     except Exception as e:

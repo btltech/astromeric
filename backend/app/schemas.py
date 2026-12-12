@@ -3,11 +3,13 @@ Standardized request/response schemas for API v2.
 Ensures consistent structure across all endpoints.
 """
 
-from datetime import datetime
+from datetime import date as _date
+from datetime import datetime, timedelta
+from datetime import timezone as _utc_zone
 from enum import Enum
 from typing import Annotated, Any, Dict, Generic, List, Optional, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, WrapSerializer
+from pydantic import BaseModel, ConfigDict, Field, WrapSerializer, field_validator
 
 T = TypeVar("T")
 
@@ -125,6 +127,55 @@ class ProfilePayload(BaseModel):
             "and planetary hours; the birth chart still uses the birth place."
         ),
     )
+
+    @field_validator("date_of_birth", mode="before")
+    @classmethod
+    def _real_birth_date(cls, value: Any) -> Any:
+        """A real calendar date. A full timestamp is cut down to its date."""
+        if not isinstance(value, str):
+            return value
+        text = value.strip()[:10]
+        try:
+            born = _date.fromisoformat(text)
+        except ValueError:
+            raise ValueError("date_of_birth must be a real date written YYYY-MM-DD")
+        # One day of slack: it can already be tomorrow somewhere on Earth.
+        if born > datetime.now(_utc_zone.utc).date() + timedelta(days=1):
+            raise ValueError("date_of_birth cannot be in the future")
+        return born.isoformat()
+
+    @field_validator("time_of_birth", mode="before")
+    @classmethod
+    def _real_birth_time(cls, value: Any) -> Any:
+        """HH:MM or HH:MM:SS on a 24-hour clock; blank means unknown."""
+        if value is None or not isinstance(value, str):
+            return value
+        text = value.strip()
+        if not text:
+            return None
+        parts = text.split(":")
+        try:
+            numbers = [int(part) for part in parts]
+        except ValueError:
+            numbers = []
+        if (
+            len(numbers) not in (2, 3)
+            or not 0 <= numbers[0] <= 23
+            or any(not 0 <= n <= 59 for n in numbers[1:])
+        ):
+            raise ValueError("time_of_birth must be a 24-hour time written HH:MM")
+        return ":".join(f"{n:02d}" for n in numbers)
+
+    @field_validator("date", mode="before")
+    @classmethod
+    def _real_reference_date(cls, value: Any) -> Any:
+        """The optional reference date, if given, must be a real date."""
+        if value is None or not isinstance(value, str) or not value.strip():
+            return None if isinstance(value, str) else value
+        try:
+            return _date.fromisoformat(value.strip()[:10]).isoformat()
+        except ValueError:
+            raise ValueError("date must be a real date written YYYY-MM-DD")
 
 
 class NatalProfileRequest(BaseModel):

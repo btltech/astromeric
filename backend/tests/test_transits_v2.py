@@ -123,3 +123,26 @@ def test_upcoming_exact_transits_accepts_inline_profile_payload(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["data"] == expected
+
+
+def test_exact_transits_list_each_opposition_once():
+    from datetime import datetime, timezone
+    from collections import Counter
+
+    # Made-up person; at this moment transiting Mars opposes natal Moon once.
+    profile = {
+        "name": "Svalbard Example",
+        "date_of_birth": "2001-12-21",
+        "time_of_birth": "03:10",
+        "latitude": 78.2232,
+        "longitude": 15.6267,
+        "timezone": "Arctic/Longyearbyen",
+    }
+    now = datetime(2026, 12, 31, 23, 30, tzinfo=timezone.utc)
+    hits = transit_alerts.find_future_exact_transits(profile, days_ahead=30, now=now)
+    keys = Counter(
+        (h["transit_planet"], h["natal_point"], h["aspect"], h["exact_date"][:16])
+        for h in hits
+    )
+    assert hits
+    assert all(n == 1 for n in keys.values()), [k for k, n in keys.items() if n > 1]

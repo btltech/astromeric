@@ -207,9 +207,14 @@ def calculate_timing_score(
     timezone: str = "UTC",
     personal_day: Optional[int] = None,
     lang: str = "en",
+    is_today: bool = True,
 ) -> Dict:
     """
     Calculate a timing score (0-100) for a specific activity on a given date.
+
+    `transit_chart` must be the sky on that date. For a day other than today
+    (`is_today=False`) the planetary hour "right now" is left out, since no
+    one knows yet what time of day the person will act.
 
     Returns:
         - score: Overall score (0-100)
@@ -240,16 +245,19 @@ def calculate_timing_score(
     else:
         planet_score = 50
 
-    # Current hour check
-    current_hour = get_current_planetary_hour(date, latitude, longitude, timezone)
-    if current_hour["planet"] in profile["favorable_planets"]:
-        planet_score += 10
-        recommendations.append(f"Current {current_hour['planet']} hour is favorable")
-    elif current_hour["planet"] in profile["unfavorable_planets"]:
-        planet_score -= 20
-        warnings.append(
-            f"Current {current_hour['planet']} hour is challenging for this activity"
-        )
+    # Current hour check (only means something for today)
+    if is_today:
+        current_hour = get_current_planetary_hour(date, latitude, longitude, timezone)
+        if current_hour["planet"] in profile["favorable_planets"]:
+            planet_score += 10
+            recommendations.append(
+                f"Current {current_hour['planet']} hour is favorable"
+            )
+        elif current_hour["planet"] in profile["unfavorable_planets"]:
+            planet_score -= 20
+            warnings.append(
+                f"Current {current_hour['planet']} hour is challenging for this activity"
+            )
 
     planet_score = max(0, min(100, planet_score))
     scores["planetary_hour"] = planet_score
@@ -308,8 +316,13 @@ def calculate_timing_score(
 
     if voc["is_void"] and profile["avoid_voc_moon"]:
         voc_score = 20
-        warnings.append("Moon is void-of-course - avoid starting new ventures")
-        if voc.get("hours_until_sign_change"):
+        if is_today:
+            warnings.append("Moon is void-of-course - avoid starting new ventures")
+        else:
+            warnings.append(
+                "Moon is void-of-course around midday - start new ventures at another hour"
+            )
+        if is_today and voc.get("hours_until_sign_change"):
             recommendations.append(
                 f"Wait {voc['hours_until_sign_change']}h for Moon to enter {voc.get('next_sign', 'next sign')}"
             )
@@ -386,6 +399,27 @@ def calculate_timing_score(
     }
 
 
+def _sky_on(moment: datetime, latitude: float, longitude: float, timezone: str) -> Dict:
+    """The planets at a given moment, for retrogrades and the void Moon."""
+    try:
+        from ..chart_service import build_transit_chart
+
+        return build_transit_chart(
+            {"latitude": latitude, "longitude": longitude, "timezone": timezone},
+            moment,
+        )
+    except Exception:
+        return {"planets": []}
+
+
+def _personal_day(personal_year: int, date: datetime) -> int:
+    """Personal Day = Personal Year + month + day, reduced to one digit."""
+    total = personal_year + date.month + date.day
+    while total > 9:
+        total = sum(int(d) for d in str(total))
+    return total
+
+
 def find_best_days(
     activity: str,
     transit_chart: Dict,
@@ -395,36 +429,46 @@ def find_best_days(
     days_ahead: int = 7,
     personal_day_cycle: Optional[int] = None,  # Personal Year number
     lang: str = "en",
+    now: Optional[datetime] = None,
 ) -> List[Dict]:
     """
     Find the best days for an activity in the next N days.
 
+    Today is scored with the sky right now (`transit_chart`); every later day
+    is scored with its own sky at local midday, so a retrograde or void Moon
+    today is not carried onto days when it is over.
+
     Returns sorted list of days with their scores.
     """
     results = []
-    now = datetime.now(ZoneInfo(timezone))
+    now = now or datetime.now(ZoneInfo(timezone))
 
     for i in range(days_ahead):
-        check_date = now + timedelta(days=i)
+        if i == 0:
+            check_date, sky = now, transit_chart
+        else:
+            check_date = (now + timedelta(days=i)).replace(
+                hour=12, minute=0, second=0, microsecond=0
+            )
+            sky = _sky_on(check_date, latitude, longitude, timezone)
 
-        # Calculate personal day if cycle provided
         personal_day = None
         if personal_day_cycle:
-            # Personal Day = Personal Year + Month + Day (reduced)
-            day_sum = personal_day_cycle + check_date.month + check_date.day
-            while day_sum > 9:
-                day_sum = sum(int(d) for d in str(day_sum))
-            personal_day = day_sum
+            # Past New Year the Personal Year moves on by one.
+            years_on = check_date.year - now.year
+            personal_year = (personal_day_cycle + years_on - 1) % 9 + 1
+            personal_day = _personal_day(personal_year, check_date)
 
         score = calculate_timing_score(
             activity,
             check_date,
-            transit_chart,
+            sky,
             latitude,
             longitude,
             timezone,
             personal_day,
             lang=lang,
+            is_today=i == 0,
         )
 
         score["weekday"] = check_date.strftime("%A")
@@ -444,35 +488,55 @@ def get_timing_advice(
     timezone: str = "UTC",
     personal_day: Optional[int] = None,
     lang: str = "en",
+    personal_year: Optional[int] = None,
 ) -> Dict:
     """
     Get timing advice for an activity, including today's score and best upcoming day.
+
+    Today appears once: the entry in the list of days is the very same score
+    shown as "today", so the two can never disagree.
     """
     now = datetime.now(ZoneInfo(timezone))
 
-    # Today's score
-    today = calculate_timing_score(
+    upcoming = find_best_days(
         activity,
-        now,
         transit_chart,
         latitude,
         longitude,
         timezone,
-        personal_day,
+        7,
+        personal_day_cycle=personal_year,
         lang=lang,
+        now=now,
     )
-    today["weekday"] = now.strftime("%A")
+    today_date = now.strftime("%Y-%m-%d")
+    today = next(day for day in upcoming if day["date"] == today_date)
 
-    # Find best day in next 7 days
-    upcoming = find_best_days(
-        activity, transit_chart, latitude, longitude, timezone, 7, lang=lang
-    )
+    if personal_day and not personal_year:
+        # Only today's number is known: score today with it.
+        today = calculate_timing_score(
+            activity,
+            now,
+            transit_chart,
+            latitude,
+            longitude,
+            timezone,
+            personal_day,
+            lang=lang,
+        )
+        today["weekday"] = now.strftime("%A")
+        upcoming = [today if day["date"] == today_date else day for day in upcoming]
+        upcoming.sort(key=lambda x: x["score"], reverse=True)
 
     # Best day
     best_day = upcoming[0] if upcoming else today
 
     # Is today the best?
-    today_is_best = best_day["date"] == today["date"]
+    today_is_best = (
+        best_day["date"] == today["date"] or best_day["score"] <= today["score"]
+    )
+    if today_is_best:
+        best_day = today
 
     return {
         "activity": ACTIVITY_PROFILES.get(activity, {}).get("name", activity),

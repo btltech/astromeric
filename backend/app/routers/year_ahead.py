@@ -3,13 +3,13 @@ API v2 - Year Ahead Endpoints
 Comprehensive year-ahead forecasts.
 """
 
-from datetime import datetime
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from ..chart_service import build_natal_chart
+from ..engine.current_place import local_now
 from ..engine.year_ahead import build_year_ahead_forecast
 from ..schemas import ApiResponse, ProfilePayload, ResponseStatus
 
@@ -58,7 +58,8 @@ async def year_ahead_forecast(
     """
     profile = _profile_to_dict(req.profile)
     natal = build_natal_chart(profile)
-    year = req.year or datetime.now().year
+    # "This year" is the year on the person's own calendar.
+    year = req.year or local_now(req.profile).year
 
     forecast = build_year_ahead_forecast(profile, natal, year)
 

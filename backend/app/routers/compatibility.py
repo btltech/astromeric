@@ -169,14 +169,16 @@ async def calculate_romantic_compatibility(
             request_id=request_id,
         )
     except InvalidDateError as e:
-        logger.error(e.message, request_id=request_id, code=e.code, value=e.value)
+        logger.error(
+            e.message, request_id=request_id, code=e.code, value=e.details.get("value")
+        )
         raise HTTPException(
             status_code=400,
             detail={
                 "code": e.code,
                 "message": e.message,
                 "field": "date_of_birth",
-                "value": e.value,
+                "value": e.details.get("value"),
             },
         )
     except InvalidCoordinatesError as e:

@@ -27,6 +27,8 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Request, status
+from zoneinfo import ZoneInfoNotFoundError
+
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -211,6 +213,21 @@ async def validation_error_handler(request: Request, exc: ValidationError):
             "error": "Validation Error",
             "detail": exc.to_dict(),
             "message": exc.message,
+        },
+    )
+
+
+@api.exception_handler(ZoneInfoNotFoundError)
+async def unknown_timezone_handler(request: Request, exc: ZoneInfoNotFoundError):
+    """A timezone name we do not know is the caller's mistake, not a crash."""
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={
+            "error": "Invalid timezone",
+            "detail": {
+                "code": "INVALID_TIMEZONE",
+                "message": "Use an IANA timezone name such as Europe/London.",
+            },
         },
     )
 
