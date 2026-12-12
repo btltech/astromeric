@@ -31,7 +31,7 @@ def _profile_to_dict(payload: ProfilePayload) -> Dict:
     return {
         "name": payload.name,
         "date_of_birth": payload.date_of_birth,
-        "time_of_birth": payload.time_of_birth or "12:00",
+        "time_of_birth": payload.time_of_birth,  # None = unknown; the chart notes it
         "latitude": payload.latitude or 0.0,
         "longitude": payload.longitude or 0.0,
         "timezone": payload.timezone or "UTC",
