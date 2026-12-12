@@ -21,10 +21,11 @@ IOS_COPY = (
 )
 
 EXPECTED = {
-    "astrology": [f"astro-{n}" for n in range(1, 8)],
+    "astrology": [f"astro-{n}" for n in range(1, 10)],
     "zodiac": [f"zodiac-{n}" for n in range(1, 5)],
     "elements": [f"elem-{n}" for n in range(1, 5)],
     "numerology": [f"num-{n}" for n in range(1, 8)],
+    "timing": [f"time-{n}" for n in range(1, 6)],
 }
 BANNED = re.compile(
     r"\byou will\b|\bdestined\b|\bguaranteed\b|\buniverse\b|\bmanifest|\bcosmic\b|\bvibes?\b",
@@ -74,3 +75,24 @@ def test_api_serves_lessons_with_honest_reading_times():
 
     one = client.get("/v2/learning/module/num-2").json()["data"]
     assert one["title"] == "Your Life Path Number"
+
+
+def test_every_lesson_ends_with_key_points_and_a_fair_quick_check():
+    for lesson in load_lessons():
+        takeaways = lesson["takeaways"]
+        assert 2 <= len(takeaways) <= 4, lesson["id"]
+        assert all(t.strip() and len(t.split()) <= 25 for t in takeaways), lesson["id"]
+        quiz = lesson["quiz"]
+        assert 1 <= len(quiz) <= 3, lesson["id"]
+        for q in quiz:
+            assert q["question"].strip() and q["explanation"].strip(), lesson["id"]
+            assert 2 <= len(q["options"]) <= 4, lesson["id"]
+            assert len(set(q["options"])) == len(q["options"]), lesson["id"]
+            assert 0 <= q["answer"] < len(q["options"]), lesson["id"]
+
+
+def test_api_serves_key_points_and_quiz():
+    one = client.get("/v2/learning/module/time-3").json()["data"]
+    assert one["title"] == "Planetary Hours"
+    assert one["takeaways"] and one["quiz"]
+    assert one["quiz"][0]["options"][one["quiz"][0]["answer"]] == "Venus"

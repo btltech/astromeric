@@ -118,7 +118,6 @@ fun LearningFeed(
         .groupBy { it.category.ifBlank { generalCategory } }
         .entries
         .sortedByDescending { it.value.size }
-        .take(4)
         .map { (category, modules) ->
             LearningTrackSummary(
                 title = category.toDisplayLabel(),

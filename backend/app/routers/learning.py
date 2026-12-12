@@ -54,6 +54,15 @@ ELEMENT_COMPATIBILITY = {
 # ============================================================================
 
 
+class LessonQuizQuestion(BaseModel):
+    """One quick-check question at the end of a lesson."""
+
+    question: str
+    options: List[str]
+    answer: int  # index into options
+    explanation: str
+
+
 class LearningModule(BaseModel):
     """Single learning module."""
 
@@ -66,6 +75,8 @@ class LearningModule(BaseModel):
     content: str
     keywords: List[str]
     related_modules: List[str] = []
+    takeaways: List[str] = []
+    quiz: List[LessonQuizQuestion] = []
 
     @model_validator(mode="after")
     def _duration_from_length(self) -> "LearningModule":

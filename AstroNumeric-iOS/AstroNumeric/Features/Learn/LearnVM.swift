@@ -54,7 +54,8 @@ final class LearnVM {
             ("astrology", "Astrology", "sparkles"),
             ("numerology", "Numerology", "number.circle"),
             ("zodiac", "Zodiac", "sun.max"),
-            ("elements", "Elements", "leaf.fill")
+            ("elements", "Elements", "leaf.fill"),
+            ("timing", "Timing", "clock")
         ]
     }
 }

@@ -457,9 +457,17 @@ struct TimingAdvisorView: View {
                 return
             }
             
-            // LOCAL-FIRST: Use on-device Swiss Ephemeris engine
-            // Only requires a profile with birth date + location
-            if profile.latitude != nil && profile.longitude != nil {
+            // The server's timing is the one the website and Android show: real
+            // planetary hours, waking hours, today's own score. The on-device
+            // engine is only the offline fallback.
+            let response: V2ApiResponse<TimingAdvicePayload>
+            do {
+                response = try await APIClient.shared.fetch(
+                    .timingAdvice(activity: activity.rawValue, profile: profile),
+                    cachePolicy: .networkFirst
+                )
+            } catch {
+                guard profile.latitude != nil && profile.longitude != nil else { throw error }
                 let localResult = await TimingEngine.shared.calculateTiming(
                     activity: activity.rawValue,
                     profile: profile
@@ -469,12 +477,6 @@ struct TimingAdvisorView: View {
                 HapticManager.notification(.success)
                 return
             }
-            
-            // FALLBACK: Use API if profile lacks location data
-            let response: V2ApiResponse<TimingAdvicePayload> = try await APIClient.shared.fetch(
-                .timingAdvice(activity: activity.rawValue, profile: profile),
-                cachePolicy: .networkFirst
-            )
 
             let payload = response.data
             // The score and windows are today's; the advice line names any better day.

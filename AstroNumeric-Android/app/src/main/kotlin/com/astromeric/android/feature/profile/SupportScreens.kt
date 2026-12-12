@@ -551,6 +551,40 @@ private fun userGuideSections(context: Context) = listOf(
         ),
     ),
     UserGuideSectionData(
+        title = context.getString(R.string.support_guide_section_timing_title),
+        items = listOf(
+            UserGuideItemData(
+                heading = context.getString(R.string.support_guide_heading_timing_advisor),
+                body = context.getString(R.string.support_guide_body_timing_advisor),
+            ),
+            UserGuideItemData(
+                heading = context.getString(R.string.support_guide_heading_planetary_hours),
+                body = context.getString(R.string.support_guide_body_planetary_hours),
+            ),
+            UserGuideItemData(
+                heading = context.getString(R.string.support_guide_heading_moon_retrogrades),
+                body = context.getString(R.string.support_guide_body_moon_retrogrades),
+            ),
+            UserGuideItemData(
+                heading = context.getString(R.string.support_guide_heading_how_scores_work),
+                body = context.getString(R.string.support_guide_body_how_scores_work),
+            ),
+        ),
+    ),
+    UserGuideSectionData(
+        title = context.getString(R.string.support_guide_section_learn_title),
+        items = listOf(
+            UserGuideItemData(
+                heading = context.getString(R.string.support_guide_heading_lessons),
+                body = context.getString(R.string.support_guide_body_lessons),
+            ),
+            UserGuideItemData(
+                heading = context.getString(R.string.support_guide_heading_glossary),
+                body = context.getString(R.string.support_guide_body_glossary),
+            ),
+        ),
+    ),
+    UserGuideSectionData(
         title = context.getString(R.string.support_guide_section_notifications_title),
         items = listOf(
             UserGuideItemData(

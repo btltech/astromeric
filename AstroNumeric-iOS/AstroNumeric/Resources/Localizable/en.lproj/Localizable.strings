@@ -307,7 +307,7 @@
 "hero.oracle.eyebrow" = "Oracle";
 "hero.oracle.title" = "Ask a yes/no question";
 "hero.privacy.body" = "What stays local, what syncs, what you control.";
-"hero.privacy.chip.0" = "Local-first";
+"hero.privacy.chip.0" = "Private";
 "hero.privacy.chip.1" = "Permissions";
 "hero.privacy.chip.2" = "Control";
 "hero.privacy.eyebrow" = "Privacy";
@@ -356,7 +356,7 @@
 "hero.timingAdvisor.chip.2" = "Practical tips";
 "hero.timingAdvisor.eyebrow" = "Timing Advisor";
 "hero.timingAdvisor.title" = "When the sky is helping";
-"hero.tools.body" = "Pick the surface that matches your need.";
+"hero.tools.body" = "Pick the tool that fits your question.";
 "hero.tools.chip.0" = "Live timing";
 "hero.tools.chip.1" = "Reflective prompts";
 "hero.tools.chip.2" = "Reference guides";
@@ -455,7 +455,7 @@
 "section.lessonDetail.1.title" = "Topics covered";
 "section.oracle.1.subtitle" = "The answer matters, but the reasoning and guidance are what make it useful.";
 "section.oracle.1.title" = "Read the response";
-"section.profile.1.subtitle" = "Make the privacy boundary legible. The product feels better when users understand what stays local and what travels to the backend.";
+"section.profile.1.subtitle" = "See what stays on this phone and what is sent to our server to make your readings.";
 "section.profile.1.title" = "Trust and safety";
 "section.timingAdvisor.1.subtitle" = "More than a score: when to act, what to avoid, and why.";
 "section.timingAdvisor.1.title" = "Read the recommendation clearly";
@@ -628,7 +628,7 @@
 "ui.floatingAIButton.3" = "Cosmic Guide";
 "ui.floatingAIButton.4" = "Ask me anything about astrology, numerology, or your cosmic journey";
 "ui.floatingAIButton.5" = "Ask the cosmic guide...";
-"ui.friends.0" = "Friends added here are stored through the AstroNumeric backend so they can be fetched again later.";
+"ui.friends.0" = "Friends you add are saved to your account so they are here next time.";
 "ui.friends.1" = "Saved compatibility history lives separately in Relationships and stays on this device.";
 "ui.friends.10" = "Name";
 "ui.friends.11" = "Type";
@@ -770,7 +770,7 @@
 "ui.profile.23" = "Large Text";
 "ui.profile.24" = "Increases text size";
 "ui.profile.25" = "AstroNumeric";
-"ui.profile.26" = "Private local-first guidance";
+"ui.profile.26" = "Private guidance";
 "ui.profile.27" = "System Diagnostics";
 "ui.profile.28" = "EphemerisEngine";
 "ui.profile.29" = "ONLINE";
@@ -1176,7 +1176,7 @@
 "home.reading.unavailable.energy" = "Unavailable";
 
 // MARK: - First run
-"firstrun.proof.local.title" = "Local-first by default";
+"firstrun.proof.local.title" = "Private by default";
 "firstrun.proof.local.detail" = "Your profile starts on this device.";
 "firstrun.proof.chart.title" = "Chart and numerology together";
 "firstrun.proof.chart.detail" = "A full natal map plus the number patterns shaping your life.";
