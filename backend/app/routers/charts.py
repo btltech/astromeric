@@ -291,7 +291,9 @@ async def get_synastry_chart(
     - Synastry aspect analysis
     - Compatibility assessment
     """
-    from ..transit_alerts import find_transit_aspects
+    from ..engine.synastry_score import sign_of
+    from ..engine.synastry_score import synastry_aspects as cross_aspects
+    from ..engine.synastry_score import synastry_positions
 
     _require_chart_inputs(req.person_a)
     _require_chart_inputs(req.person_b)
@@ -302,11 +304,40 @@ async def get_synastry_chart(
     chart_a = cached_build_chart(person_a, "natal", build_natal_chart)
     chart_b = cached_build_chart(person_b, "natal", build_natal_chart)
 
-    # Find aspects between the two charts
-    synastry_aspects = find_transit_aspects(chart_a, chart_b)
+    # The score and the aspect list come from the same contacts, with the real
+    # birth time (or none), so this screen and Compatibility always agree.
+    real_a = {**person_a, "time_of_birth": req.person_a.time_of_birth}
+    real_b = {**person_b, "time_of_birth": req.person_b.time_of_birth}
+    positions_a = synastry_positions(real_a) or {}
+    positions_b = synastry_positions(real_b) or {}
+
+    synastry_aspects = []
+    for contact in cross_aspects(positions_a, positions_b)[:12]:
+        point_a, point_b = contact["person_a_point"], contact["person_b_point"]
+        lon_a, lon_b = positions_a[point_a], positions_b[point_b]
+        synastry_aspects.append(
+            {
+                "planet1": point_a,
+                "planet2": point_b,
+                "aspect": contact["aspect"],
+                "orb": contact["orb"],
+                "harmonious": contact["effect"] >= 0,
+                "planet1_sign": sign_of(lon_a),
+                "planet1_degree": round(lon_a % 30, 2),
+                "planet2_sign": sign_of(lon_b),
+                "planet2_degree": round(lon_b % 30, 2),
+                # Names older app versions read.
+                "natal_point": point_a,
+                "natal_sign": sign_of(lon_a),
+                "natal_degree": round(lon_a % 30, 2),
+                "transit_planet": point_b,
+                "transit_sign": sign_of(lon_b),
+                "transit_degree": round(lon_b % 30, 2),
+            }
+        )
 
     # Get compatibility data
-    compat = build_compatibility(person_a, person_b)
+    compat = build_compatibility(real_a, real_b)
 
     return ApiResponse(
         status=ResponseStatus.SUCCESS,

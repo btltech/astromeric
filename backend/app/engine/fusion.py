@@ -337,6 +337,7 @@ def fuse_prediction(
     latitude: float = None,
     longitude: float = None,
     lang: str = "en",
+    timezone: str = None,
 ) -> Dict[str, Any]:
     """Public fused prediction with optional Redis caching.
 
@@ -344,8 +345,9 @@ def fuse_prediction(
     Weekly/monthly scope use the configured FUSION_CACHE_TTL.
     """
     cache_client = _get_redis_client()
-    cache_key = _fusion_cache_key(
-        name, dob, date, scope, time_of_birth, place_of_birth, lang
+    cache_key = (
+        _fusion_cache_key(name, dob, date, scope, time_of_birth, place_of_birth, lang)
+        + f":{latitude}:{longitude}:{timezone or ''}"
     )
     if cache_client:
         cached = cache_client.get(cache_key)
@@ -356,7 +358,16 @@ def fuse_prediction(
                 cache_client.delete(cache_key)
 
     result = _fuse_prediction(
-        name, dob, date, scope, time_of_birth, place_of_birth, latitude, longitude, lang
+        name,
+        dob,
+        date,
+        scope,
+        time_of_birth,
+        place_of_birth,
+        latitude,
+        longitude,
+        lang,
+        timezone,
     )
     if cache_client:
         # Daily readings expire at midnight so tomorrow's reading is always fresh.
@@ -376,8 +387,13 @@ def _fuse_prediction(
     latitude: float = None,
     longitude: float = None,
     lang: str = "en",
+    timezone: str = None,
 ) -> Dict[str, Any]:
     """Internal fusion logic for scopes and tracks."""
+    # Charts must be cast in the birth timezone, or the rising sign and
+    # houses come out wrong. Without a birth time neither is known at all.
+    birth_tz = timezone or "UTC"
+    time_known = bool(time_of_birth)
     sign = get_zodiac_sign(dob)
     element = get_element(sign)
 
@@ -402,7 +418,10 @@ def _fuse_prediction(
         time_of_birth=time_of_birth,
         latitude=latitude,
         longitude=longitude,
+        timezone=birth_tz,
     )
+    if not time_known:
+        chart_ctx.pop("asc_sign", None)
 
     # --- Fix 1: Transit positions and aspects for daily scope ---
     active_transits: List[Dict] = []
@@ -421,7 +440,7 @@ def _fuse_prediction(
                     "time_of_birth": time_of_birth or "12:00",
                     "latitude": latitude or 0.0,
                     "longitude": longitude or 0.0,
-                    "timezone": "UTC",
+                    "timezone": birth_tz,
                 }
                 _natal_chart = _bnc(_natal_profile)
                 _natal_planets = {
@@ -436,7 +455,7 @@ def _fuse_prediction(
                 # Capture house and dignity per planet for richer track notes
                 _natal_planet_data = {
                     p["name"]: {
-                        "house": p.get("house"),
+                        "house": p.get("house") if time_known else None,
                         "dignity": p.get("dignity"),
                     }
                     for p in _natal_chart.get("planets", [])
@@ -620,7 +639,7 @@ def _fuse_prediction(
                 "time_of_birth": time_of_birth or "12:00",
                 "latitude": latitude or 0.0,
                 "longitude": longitude or 0.0,
-                "timezone": "UTC",
+                "timezone": birth_tz,
             }
             _prog_chart = _bpc(_prog_profile, date)
             _prog_sun = next(
@@ -888,8 +907,10 @@ def _fuse_prediction(
                 "spiritual": "release",
                 "general": "reflect",
             }
+            # A void-of-course Moon is no time to start things, waxing or not.
+            _starting_ok = _is_waxing and not (_moon_voc and scope == "daily")
             _directive = (
-                _MOON_DIRECTIVES_WAXING if _is_waxing else _MOON_DIRECTIVES_WANING
+                _MOON_DIRECTIVES_WAXING if _starting_ok else _MOON_DIRECTIVES_WANING
             ).get(track_name)
             if _directive:
                 text = f"{text.rstrip('.')}. Moon energy favors: {_directive}."
@@ -953,16 +974,7 @@ def _fuse_prediction(
     ]
 
     # Rising sign — use real flatlib Ascendant when birth time + location are available
-    rising_sign = chart_ctx.get("asc_sign") or (
-        compute_rising_sign(
-            time_of_birth,
-            dob=dob,
-            latitude=latitude,
-            longitude=longitude,
-        )
-        if time_of_birth
-        else ""
-    )
+    rising_sign = chart_ctx.get("asc_sign") or ""
     place_vibe = None
     if place_of_birth:
         place_vibes_pool = get_localized_pool("place_vibes", PLACE_VIBES, lang)

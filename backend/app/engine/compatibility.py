@@ -191,6 +191,25 @@ RELATIONSHIP_TEXTS = {
     },
 }
 
+# The apps and the friends list use other words for the same kinds.
+RELATIONSHIP_ALIASES = {
+    "friendship": "friend",
+    "friends": "friend",
+    "platonic": "friend",
+    "professional": "business",
+    "work": "business",
+    "colleague": "business",
+    "partner": "romantic",
+    "romance": "romantic",
+}
+
+
+def normalize_relationship_type(relationship_type: Optional[str]) -> str:
+    """One of romantic, friend, family or business."""
+    kind = (relationship_type or "romantic").strip().lower()
+    kind = RELATIONSHIP_ALIASES.get(kind, kind)
+    return kind if kind in RELATIONSHIP_TEXTS else "romantic"
+
 
 def get_element_compat(e1: str, e2: str, lang: str = "en") -> Dict:
     """Get element compatibility data."""
@@ -531,16 +550,15 @@ def calculate_combined_compatibility(
     chart_score = synastry_score(cross_aspects) if have_charts else None
 
     # Localize relationship context
-    rel_context = RELATIONSHIP_TEXTS.get(
-        relationship_type, RELATIONSHIP_TEXTS["romantic"]
-    )
+    relationship_kind = normalize_relationship_type(relationship_type)
+    rel_context = RELATIONSHIP_TEXTS[relationship_kind]
 
     frame = rel_context["frame"]
     focus = rel_context["focus"]
 
     if lang != "en":
-        frame_trans = get_translation(lang, f"compat_rel_frame_{relationship_type}")
-        focus_trans = get_translation(lang, f"compat_rel_focus_{relationship_type}")
+        frame_trans = get_translation(lang, f"compat_rel_frame_{relationship_kind}")
+        focus_trans = get_translation(lang, f"compat_rel_focus_{relationship_kind}")
         if frame_trans:
             frame = frame_trans[0]
         if focus_trans:

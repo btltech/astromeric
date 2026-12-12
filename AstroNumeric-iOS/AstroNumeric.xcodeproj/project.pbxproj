@@ -10,6 +10,7 @@
 		0089F4CB1E2B19DCC4AC9F22 /* AIAccessCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99CFD1016D70D234F65B83DC /* AIAccessCodeView.swift */; };
 		0294D1CCDB97FA745915EF51 /* seleapsec.txt in Resources */ = {isa = PBXBuildFile; fileRef = 14E73AE50849E9AF48A01820 /* seleapsec.txt */; };
 		029BDA6AFEE222CB46990AB0 /* AdvancedChartModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2CA34737E1C741C5C9FFD1 /* AdvancedChartModelsTests.swift */; };
+		B5485360A1EC0A935908B098 /* ServerContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F95A62FB3F9400D824CE338 /* ServerContractTests.swift */; };
 		0537B91774AF5C4BADC5A204 /* TLDRBoxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27FD1DC17E5975AB92C8F54E /* TLDRBoxView.swift */; };
 		06190B7561E11840CE2401B0 /* OracleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A597391D3D3DC2BF25700234 /* OracleView.swift */; };
 		09E6BD2C39C649AA86EEA35F /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F2B0BE1BC15ADD653CA4480 /* AppServices.swift */; };
@@ -377,6 +378,7 @@
 		D4C5DCB730F089FCA4CBCE83 /* CalendarOracle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarOracle.swift; sourceTree = "<group>"; };
 		D8732AD478D927CE06BFCD69 /* swemptab.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = swemptab.h; sourceTree = "<group>"; };
 		DC2CA34737E1C741C5C9FFD1 /* AdvancedChartModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedChartModelsTests.swift; sourceTree = "<group>"; };
+		9F95A62FB3F9400D824CE338 /* ServerContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerContractTests.swift; sourceTree = "<group>"; };
 		DDFAE36C5BEF50DE52375F71 /* EditProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProfileView.swift; sourceTree = "<group>"; };
 		DF6314B17F6917E5C4F9794B /* ChartModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartModels.swift; sourceTree = "<group>"; };
 		E0DA2F6E0F97889A2E475D90 /* CosmicGuideVM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosmicGuideVM.swift; sourceTree = "<group>"; };
@@ -720,6 +722,7 @@
 			isa = PBXGroup;
 			children = (
 				DC2CA34737E1C741C5C9FFD1 /* AdvancedChartModelsTests.swift */,
+				9F95A62FB3F9400D824CE338 /* ServerContractTests.swift */,
 				FB54BCB593DFFE035385B8BE /* AIAccessCodeTests.swift */,
 				8CE125FE7FAF1229A10C3A24 /* AstroNumericTests.swift */,
 				9EE460EB01AD0CCF82D41DB4 /* EphemerisEngineTests.swift */,
@@ -1181,6 +1184,7 @@
 			files = (
 				6EB5DAD1605AF868AC268EB4 /* AIAccessCodeTests.swift in Sources */,
 				029BDA6AFEE222CB46990AB0 /* AdvancedChartModelsTests.swift in Sources */,
+				B5485360A1EC0A935908B098 /* ServerContractTests.swift in Sources */,
 				D8785524E2AEF0EB069D6093 /* AstroNumericTests.swift in Sources */,
 				F24B4D849566A2389CE75BF5 /* EphemerisEngineTests.swift in Sources */,
 				B5B58F89676812FF86F86D07 /* FriendsOwnerKeyTests.swift in Sources */,

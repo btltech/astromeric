@@ -11,6 +11,7 @@ timezone database for sunrise. Without it, the birth place is used, as before.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -68,3 +69,16 @@ def current_place(profile: Any) -> Dict[str, Any]:
         # A real zone we have no city for: keep the clock right at least.
         return {**birth, "timezone": here}
     return {"latitude": city[0], "longitude": city[1], "timezone": here}
+
+
+def local_now(profile: Any, now_utc: Optional[datetime] = None) -> datetime:
+    """The clock where the person is right now (their birth zone if unknown).
+
+    Personal year, month and day turn over at the person's own midnight, so
+    anything about "today" has to start from this and never from UTC.
+    """
+    moment = now_utc or datetime.now(timezone.utc)
+    try:
+        return moment.astimezone(ZoneInfo(current_place(profile)["timezone"]))
+    except Exception:
+        return moment

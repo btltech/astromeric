@@ -36,9 +36,54 @@ class TestFusion:
             scope="daily",
             time_of_birth="12:00",
             place_of_birth="New York",
+            latitude=40.7128,
+            longitude=-74.0060,
+            timezone="America/New_York",
         )
         assert result["rising_sign"] is not None
         assert result["place_vibe"] is not None
+
+    def test_rising_sign_uses_the_birth_timezone(self):
+        from app.chart_service import build_natal_chart
+
+        # Made-up person born 08:30 in Lagos (UTC+1).
+        result = fuse_prediction(
+            name="Tunde Example",
+            dob="1990-04-12",
+            date="2026-12-12",
+            scope="daily",
+            time_of_birth="08:30",
+            latitude=6.5244,
+            longitude=3.3792,
+            timezone="Africa/Lagos",
+        )
+        chart = build_natal_chart(
+            {
+                "date_of_birth": "1990-04-12",
+                "time_of_birth": "08:30",
+                "latitude": 6.5244,
+                "longitude": 3.3792,
+                "timezone": "Africa/Lagos",
+            }
+        )
+        assert result["rising_sign"] == chart["ascendant"]["sign"]
+        assert result["natal_context"]["asc_sign"] == chart["ascendant"]["sign"]
+
+    def test_no_birth_time_means_no_rising_sign_or_houses(self):
+        result = fuse_prediction(
+            name="Mina Example",
+            dob="1995-08-20",
+            date="2026-12-12",
+            scope="daily",
+            latitude=40.7128,
+            longitude=-74.0060,
+            timezone="America/New_York",
+        )
+        assert result["rising_sign"] is None
+        assert not result["natal_context"].get("asc_sign")
+        text = " ".join([result["tldr"], *result["tracks"].values()])
+        assert "rising" not in text and "ascendant" not in text
+        assert " house," not in text
 
 
 class TestFusionLocalization:

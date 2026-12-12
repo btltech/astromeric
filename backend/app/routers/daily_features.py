@@ -5,7 +5,7 @@ Standardized request/response format for daily readings, tarot, moon phases, and
 
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
@@ -693,6 +693,8 @@ async def get_daily_reading(
             message="Daily reading generated successfully",
             request_id=request_id,
         )
+    except ZoneInfoNotFoundError:
+        raise  # answered as a 400 "Invalid timezone" by the app-wide handler
     except Exception as e:
         logger.error(
             f"Daily reading error: {str(e)}",

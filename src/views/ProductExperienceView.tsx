@@ -174,7 +174,9 @@ function buildChartInsights(natalProfile: LiveNatalProfile | null): ExperienceIn
     .map((name) => natalProfile.chart.planets.find((planet) => planet.name === name))
     .filter((planet): planet is LiveChartPlanet => Boolean(planet))
     .map((planet) => ({
-      label: `${planet.name} in ${planet.sign} · House ${planet.house}`,
+      label: `${planet.name} in ${planet.sign} · House ${planet.house}${
+        natalProfile.chart.metadata?.birth_time_assumed ? ' (est.)' : ''
+      }`,
       text: getPlanetInsightText(planet),
     }));
 
@@ -253,20 +255,31 @@ function buildBigThreeSignals(natalProfile: LiveNatalProfile | null): BigThreeSi
   const moonPlacement = natalProfile?.chart.planets.find((planet) => planet.name === 'Moon');
   const risingSign = natalProfile?.chart.houses.find((house) => house.house === 1)?.sign;
   const metadata = natalProfile?.chart.metadata;
+  // Without a birth time the houses come from an assumed noon chart.
+  const housesEstimated = Boolean(metadata?.birth_time_assumed || metadata?.location_assumed);
+  const houseLabel = (house: number) => `House ${house}${housesEstimated ? ' (est.)' : ''}`;
 
   return [
     {
       label: 'Sun',
-      value: sunPlacement ? `${sunPlacement.sign} · House ${sunPlacement.house}` : 'Pending',
-      reliability: sunPlacement ? 'Confirmed placement' : 'Waiting for chart data',
+      value: sunPlacement ? `${sunPlacement.sign} · ${houseLabel(sunPlacement.house)}` : 'Pending',
+      reliability: sunPlacement
+        ? housesEstimated
+          ? 'Sign confirmed · house needs birth time'
+          : 'Confirmed placement'
+        : 'Waiting for chart data',
       tone: sunPlacement ? 'confirmed' : 'pending',
     },
     {
       label: 'Moon',
-      value: moonPlacement ? `${moonPlacement.sign} · House ${moonPlacement.house}` : 'Pending',
+      value: moonPlacement
+        ? `${moonPlacement.sign} · ${houseLabel(moonPlacement.house)}`
+        : 'Pending',
       reliability: moonPlacement
         ? metadata?.moon_sign_uncertain
           ? 'May shift without exact time'
+          : housesEstimated
+          ? 'Sign confirmed · house needs birth time'
           : 'Confirmed placement'
         : 'Waiting for chart data',
       tone: moonPlacement ? (metadata?.moon_sign_uncertain ? 'uncertain' : 'confirmed') : 'pending',
@@ -311,7 +324,9 @@ function buildHeroSignals(
     {
       label: 'Chart focus',
       value: sunPlacement
-        ? `${sunPlacement.sign} Sun · House ${sunPlacement.house}`
+        ? `${sunPlacement.sign} Sun · House ${sunPlacement.house}${
+            natalProfile?.chart.metadata?.birth_time_assumed ? ' (est.)' : ''
+          }`
         : 'Waiting for chart data',
       note: sunPlacement
         ? 'Your specific astrological placements dictate the strongest core signals shown here.'

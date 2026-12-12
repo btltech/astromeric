@@ -560,6 +560,19 @@ def analyze_relationship_timing(
     }
 
 
+def _key_factor(factors: List[Dict[str, Any]]) -> Optional[str]:
+    """The thing that sets this day apart.
+
+    "Venus Direct" is true most days of the year, so it is only named when
+    nothing more specific is going on.
+    """
+    if not factors:
+        return None
+    specific = [f for f in factors if f["factor"] != "Venus Direct"]
+    pool = specific or factors
+    return max(pool, key=lambda f: abs(f.get("impact", 0)))["factor"]
+
+
 def get_best_relationship_days(
     start_date: datetime, sun_sign: str, days_ahead: int = 30
 ) -> List[Dict[str, Any]]:
@@ -589,9 +602,7 @@ def get_best_relationship_days(
                 "rating_emoji": analysis["rating_emoji"],
                 "is_today": i == 0,
                 "days_away": i,
-                "key_factor": (
-                    analysis["factors"][0]["factor"] if analysis["factors"] else None
-                ),
+                "key_factor": _key_factor(analysis["factors"]),
                 "warnings": analysis["warnings"],
             }
         )

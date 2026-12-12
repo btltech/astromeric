@@ -330,7 +330,7 @@ class RuleEngine:
                 if not aspect_type:
                     continue
                 meaning = _aspect_meaning(
-                    p_a_name, p_b["name"], aspect_type, aspect_meanings
+                    p_a_name, p_b["name"], aspect_type, aspect_meanings, origin
                 )
                 if not meaning:
                     continue
@@ -435,9 +435,17 @@ def _closest_aspect(diff: float):
 
 
 def _aspect_meaning(
-    pa: str, pb: str, aspect_type: str, aspect_meanings: Dict = {}
+    pa: str,
+    pb: str,
+    aspect_type: str,
+    aspect_meanings: Dict = {},
+    origin: str = "natal",
 ) -> Optional[Dict]:
-    """Get aspect meaning, with dynamic fallback for unlisted pairs."""
+    """Get aspect meaning, with dynamic fallback for unlisted pairs.
+
+    For a transit, `pa` is the planet in the sky and `pb` the natal planet,
+    so the sentence must not call both of them "your".
+    """
     pair_key = (pa, pb, aspect_type)
     reverse_key = (pb, pa, aspect_type)
 
@@ -479,9 +487,11 @@ def _aspect_meaning(
     theme_a = planet_themes.get(pa, pa)
     theme_b = planet_themes.get(pb, pb)
     singular, plural = aspect_verbs.get(aspect_type, ("weaves into", "weave into"))
-    verb = plural if theme_a in plural_themes else singular
-
-    dynamic_text = f"Your {theme_a} {verb} your {theme_b}."
+    if origin == "transit":
+        dynamic_text = f"The {pa} in the sky {singular} your {theme_b}."
+    else:
+        verb = plural if theme_a in plural_themes else singular
+        dynamic_text = f"Your {theme_a} {verb} your {theme_b}."
 
     return {
         **base,
