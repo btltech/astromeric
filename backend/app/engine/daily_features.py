@@ -422,6 +422,8 @@ def get_daily_affirmation(
     }
 
 
+from .minor_arcana import MINOR_ARCANA  # noqa: E402
+
 # ========== TAROT DAILY CARD ==========
 
 MAJOR_ARCANA = {
@@ -582,14 +584,21 @@ MAJOR_ARCANA = {
 }
 
 
+# The full 78-card deck: Major Arcana 0-21, then the four suits 22-77.
+TAROT_DECK: Dict[int, Dict] = {
+    **{n: {**card, "suit": "Major Arcana"} for n, card in MAJOR_ARCANA.items()},
+    **MINOR_ARCANA,
+}
+
+
 def get_daily_tarot(reference_date: date, name: str, lang: str = "en") -> Dict:
     """Draw a daily tarot card based on date and name."""
     rng = random.Random(_stable_seed("tarot", name, reference_date.isoformat(), lang))
 
-    card_num = rng.randint(0, 21)
+    card_num = rng.randint(0, len(TAROT_DECK) - 1)
     is_reversed = rng.random() < 0.3  # 30% chance reversed
 
-    card = MAJOR_ARCANA[card_num]
+    card = TAROT_DECK[card_num]
 
     # Localize card details
     card_key_base = f"tarot_{card_num}"
@@ -612,6 +621,7 @@ def get_daily_tarot(reference_date: date, name: str, lang: str = "en") -> Dict:
     return {
         "card": card_name,
         "card_number": card_num,
+        "suit": card["suit"],
         "keywords": card["keywords"],
         "message": reversed_msg if is_reversed else upright_msg,
         "reversed": is_reversed,
@@ -1584,20 +1594,18 @@ def get_daily_features(birth_date: str, sun_sign: Optional[str] = None) -> Dict:
 
 def get_tarot_card(question: Optional[str] = None) -> Dict:
     """Draw a single tarot card."""
-    today = date.today()
-    seed = hash(
-        f"{question or 'daily'}-{today.isoformat()}-{datetime.now().microsecond}"
-    )
-    random.seed(seed)
+    # A fresh draw each time, without reseeding the shared random generator.
+    rng = random.SystemRandom()
 
-    card_num = random.randint(0, 21)
-    is_reversed = random.random() < 0.3
+    card_num = rng.randint(0, len(TAROT_DECK) - 1)
+    is_reversed = rng.random() < 0.3
 
-    card = MAJOR_ARCANA[card_num]
+    card = TAROT_DECK[card_num]
 
     return {
         "card": card["name"],
         "card_number": card_num,
+        "suit": card["suit"],
         "keywords": card["keywords"],
         "message": card["reversed"] if is_reversed else card["upright"],
         "reversed": is_reversed,

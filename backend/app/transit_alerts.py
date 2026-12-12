@@ -28,11 +28,49 @@ TRANSIT_ORBS = {
     "sextile": 1.0,
 }
 
-# Major transiting planets to track
+# Planets and natal points compared by default (Synastry and daily do's and
+# don'ts use these; the Moon matters there).
 TRANSIT_PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]
-
-# Significant natal points to check
 NATAL_POINTS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Ascendant"]
+
+# Transit alerts lead with the slow planets astrologers treat as major, and
+# leave out the Moon, which touches every point every month and fired constantly.
+ALERT_TRANSIT_PLANETS = [
+    "Pluto",
+    "Neptune",
+    "Uranus",
+    "Saturn",
+    "Jupiter",
+    "Mars",
+    "Sun",
+    "Venus",
+    "Mercury",
+]
+ALERT_NATAL_POINTS = [
+    "Sun",
+    "Moon",
+    "Mercury",
+    "Venus",
+    "Mars",
+    "Jupiter",
+    "Saturn",
+    "Ascendant",
+    "Midheaven",
+]
+# Slower planets first; then the tightest orb.
+_SIGNIFICANCE = {name: i for i, name in enumerate(ALERT_TRANSIT_PLANETS)}
+_ANGLE_KEYS = {"Ascendant": "ascendant", "Midheaven": "midheaven"}
+
+
+def _natal_positions(natal_chart: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Natal planets plus the Ascendant and Midheaven when the birth time is known."""
+    positions = {p["name"]: p for p in natal_chart.get("planets", [])}
+    if not (natal_chart.get("metadata") or {}).get("birth_time_assumed"):
+        for name, key in _ANGLE_KEYS.items():
+            angle = natal_chart.get(key)
+            if angle and angle.get("sign"):
+                positions[name] = angle
+    return positions
 
 
 def calculate_aspect(degree1: float, degree2: float) -> Optional[tuple[str, float]]:
@@ -87,6 +125,8 @@ def get_absolute_degree(sign: str, degree: float) -> float:
 def find_transit_aspects(
     natal_chart: Dict[str, Any],
     transit_chart: Dict[str, Any],
+    transit_planets_to_check: Optional[List[str]] = None,
+    natal_points_to_check: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Find aspects between transit planets and natal positions.
@@ -100,21 +140,21 @@ def find_transit_aspects(
     """
     aspects = []
 
-    natal_planets_list = natal_chart.get("planets", [])
-    natal_planets = {p["name"]: p for p in natal_planets_list}
+    # The Ascendant was listed but never found, because only planets were read.
+    natal_planets = _natal_positions(natal_chart)
 
     transit_planets_list = transit_chart.get("planets", [])
     transit_planets = {p["name"]: p for p in transit_planets_list}
 
     # Check each transit planet against natal points
-    for t_name in TRANSIT_PLANETS:
+    for t_name in transit_planets_to_check or TRANSIT_PLANETS:
         t_planet = transit_planets.get(t_name)
         if not t_planet:
             continue
 
         t_degree = get_absolute_degree(t_planet["sign"], t_planet["degree"])
 
-        for n_name in NATAL_POINTS:
+        for n_name in natal_points_to_check or NATAL_POINTS:
             n_planet = natal_planets.get(n_name)
             if not n_planet:
                 continue
@@ -216,6 +256,15 @@ def get_transit_interpretation(transit: Dict[str, Any]) -> str:
     if key in interpretations:
         return interpretations[key]
 
+    outer = _OUTER_PLANET_THEMES.get(t_planet)
+    if outer:
+        area = _NATAL_POINT_AREAS.get(n_point, f"your natal {n_point}")
+        if aspect in ["conjunction", "trine", "sextile"]:
+            return (
+                f"{outer['easy']} This touches {area}, and the theme lasts for months."
+            )
+        return f"{outer['hard']} This touches {area}, and the theme lasts for months."
+
     # Generic interpretations
     if aspect in ["conjunction", "trine", "sextile"]:
         return f"Harmonious {t_planet} energy activates your natal {n_point}. Positive developments likely."
@@ -223,6 +272,37 @@ def get_transit_interpretation(transit: Dict[str, Any]) -> str:
         return (
             f"Challenging {t_planet} aspect to your {n_point}. Growth through tension."
         )
+
+
+_OUTER_PLANET_THEMES = {
+    "Pluto": {
+        "easy": "Deep, steady change that gives you more power over your own life.",
+        "hard": "A slow, deep transformation: something has to end so something truer can grow.",
+    },
+    "Neptune": {
+        "easy": "Imagination, compassion and spiritual openness grow quietly.",
+        "hard": "Things look hazy; check facts and protect your energy while old certainties dissolve.",
+    },
+    "Uranus": {
+        "easy": "Welcome surprises and a chance to break free in a way that suits you.",
+        "hard": "Sudden change and restlessness; leave room for the unexpected.",
+    },
+    "Saturn": {
+        "easy": "Effort pays off and structures you build now will last.",
+        "hard": "A test of commitment: delays and responsibility that build lasting strength.",
+    },
+}
+_NATAL_POINT_AREAS = {
+    "Sun": "your sense of self and direction",
+    "Moon": "your feelings, home and security",
+    "Mercury": "how you think and communicate",
+    "Venus": "love, money and what you value",
+    "Mars": "your drive and how you act",
+    "Jupiter": "your growth and beliefs",
+    "Saturn": "your responsibilities and long-term plans",
+    "Ascendant": "how you meet the world and your body",
+    "Midheaven": "your career and public life",
+}
 
 
 def check_daily_transits(profile: Dict[str, Any]) -> Dict[str, Any]:
@@ -241,17 +321,30 @@ def check_daily_transits(profile: Dict[str, Any]) -> Dict[str, Any]:
     natal = build_natal_chart(profile)
     transit = build_transit_chart(profile, now)
 
-    # Find aspects
-    aspects = find_transit_aspects(natal, transit)
+    # Find aspects: slow planets first, then the tightest
+    aspects = find_transit_aspects(
+        natal, transit, ALERT_TRANSIT_PLANETS, ALERT_NATAL_POINTS
+    )
+    aspects.sort(key=lambda a: (_SIGNIFICANCE.get(a["transit_planet"], 99), a["orb"]))
 
     # Determine alert level
     tight_aspects = [a for a in aspects if a["orb"] < 1.0]
     challenging = [a for a in aspects if a["aspect"] in ["square", "opposition"]]
+    outer_hard = [
+        a
+        for a in aspects
+        if a["transit_planet"] in ("Pluto", "Neptune", "Uranus", "Saturn")
+        and a["aspect"] in ("conjunction", "square", "opposition")
+        and a["natal_point"] in ("Sun", "Moon", "Ascendant", "Midheaven")
+    ]
 
-    if len(tight_aspects) >= 3 or any(
-        a["transit_planet"] in ["Saturn", "Mars"]
-        and a["aspect"] in ["square", "opposition"]
-        for a in tight_aspects
+    if (
+        len(tight_aspects) >= 3
+        or outer_hard
+        or any(
+            a["transit_planet"] == "Mars" and a["aspect"] in ["square", "opposition"]
+            for a in tight_aspects
+        )
     ):
         alert_level = "high"
     elif len(tight_aspects) >= 1 or len(challenging) >= 2:
@@ -289,7 +382,7 @@ def find_future_exact_transits(
     natal_planets = {
         planet["name"]: get_absolute_degree(planet["sign"], planet["degree"])
         for planet in natal.get("planets", [])
-        if planet.get("name") in NATAL_POINTS
+        if planet.get("name") in ALERT_NATAL_POINTS
     }
 
     if not natal_planets:

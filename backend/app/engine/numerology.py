@@ -2,7 +2,7 @@ from typing import Dict
 
 from app.interpretation.translations import get_translation
 
-from .constants import LETTER_VALUES, reduce_number
+from .constants import LETTER_VALUES, plain_letters, reduce_number
 
 # Life Path meanings and advice pools
 LIFE_PATH_DATA = {
@@ -78,7 +78,7 @@ def calculate_life_path_number(dob: str) -> int:
 
 def calculate_name_number(name: str) -> int:
     """Calculate Name Number using Pythagorean numerology."""
-    name = name.lower().replace(" ", "").replace("-", "")
+    name = plain_letters(name).replace(" ", "").replace("-", "")
     total = sum(LETTER_VALUES.get(char, 0) for char in name)
     return reduce_number(total)
 
@@ -139,7 +139,7 @@ def calculate_life_path_number_chaldean(dob: str) -> int:
 
 def calculate_name_number_chaldean(name: str) -> int:
     """Calculate Expression (Name) Number using Chaldean letter values."""
-    name = name.lower().replace(" ", "").replace("-", "")
+    name = plain_letters(name).replace(" ", "").replace("-", "")
     total = sum(CHALDEAN_LETTER_VALUES.get(char, 0) for char in name)
     # Chaldean: reduce but preserve compound numbers (≥10) as double digits
     # Final single-digit reduction

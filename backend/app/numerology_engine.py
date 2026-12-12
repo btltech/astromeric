@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 from .engine.constants import (
     CHALDEAN_LETTER_VALUES,
     LETTER_VALUES,
+    plain_letters,
     reduce_number,
     split_vowels_consonants,
 )
@@ -65,7 +66,7 @@ def _letter_values(method: str) -> dict:
 
 def expression(name: str, method: str = "pythagorean") -> int:
     lv = _letter_values(method)
-    total = sum(lv.get(c, 0) for c in name.lower() if c.isalpha())
+    total = sum(lv.get(c, 0) for c in plain_letters(name) if c.isalpha())
     return reduce_number(total)
 
 
