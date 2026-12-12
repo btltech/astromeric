@@ -9,7 +9,7 @@ from datetime import datetime
 import pytest
 from app.chart_service import (
     ASPECT_ANGLES,
-    ASPECT_ORBS,
+    aspect_max_orb,
     PLANETS,
     _closest_aspect,
     _compute_aspects,
@@ -152,7 +152,9 @@ class TestBuildNatalChart:
         chart = build_natal_chart(standard_profile)
 
         for aspect in chart["aspects"]:
-            max_orb = ASPECT_ORBS.get(aspect["type"], 7.0)
+            max_orb = aspect_max_orb(
+                aspect["type"], aspect["planet_a"], aspect["planet_b"]
+            )
             assert aspect["orb"] <= max_orb
 
     def test_minimal_profile(self):

@@ -265,7 +265,11 @@ async def get_natal_chart(
                 "assumed_time_of_birth": "12:00" if birth_time_assumed else None,
                 "data_quality": data_quality,
                 "timezone": profile.get("timezone", "UTC"),
-                "house_system": profile.get("house_system", "Placidus"),
+                # What the chart actually used: polar births fall back to Porphyry.
+                "house_system": chart_data.get("metadata", {}).get(
+                    "house_system", profile.get("house_system", "Placidus")
+                ),
+                "house_system_note": chart_data.get("metadata", {}).get("note"),
             },
         ),
     )
