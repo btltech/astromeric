@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import Dict, Optional
 
+from .synastry_score import sign_of, synastry_aspects, synastry_score
 from ..interpretation.translations import get_translation
 from .astrology import get_element, get_zodiac_sign
 from .constants import reduce_number
@@ -275,10 +276,12 @@ def estimate_venus_sign(dob: str) -> str:
     return ZODIAC_ORDER[(sun_idx + offset) % 12]
 
 
-def get_venus_compat(dob1: str, dob2: str) -> Dict:
+def get_venus_compat(
+    dob1: str, dob2: str, venus1: Optional[str] = None, venus2: Optional[str] = None
+) -> Dict:
     """Get Venus sign compatibility (love style harmony)."""
-    venus1 = estimate_venus_sign(dob1)
-    venus2 = estimate_venus_sign(dob2)
+    venus1 = venus1 or estimate_venus_sign(dob1)
+    venus2 = venus2 or estimate_venus_sign(dob2)
 
     elem1 = get_element(venus1)
     elem2 = get_element(venus2)
@@ -304,7 +307,9 @@ def get_venus_compat(dob1: str, dob2: str) -> Dict:
     }
 
 
-def get_moon_sign_compat(dob1: str, dob2: str) -> Dict:
+def get_moon_sign_compat(
+    dob1: str, dob2: str, moon1: Optional[str] = None, moon2: Optional[str] = None
+) -> Dict:
     """Get Moon sign compatibility (emotional connection)."""
     # Default to noon when DOB has no time component — reduces Moon sign boundary errors
     _d1 = datetime.fromisoformat(dob1)
@@ -312,8 +317,8 @@ def get_moon_sign_compat(dob1: str, dob2: str) -> Dict:
     date1 = _d1.replace(hour=12) if _d1.hour == 0 and _d1.minute == 0 else _d1
     date2 = _d2.replace(hour=12) if _d2.hour == 0 and _d2.minute == 0 else _d2
 
-    moon1 = estimate_moon_sign(date1)
-    moon2 = estimate_moon_sign(date2)
+    moon1 = moon1 or estimate_moon_sign(date1)
+    moon2 = moon2 or estimate_moon_sign(date2)
 
     elem1 = get_element(moon1)
     elem2 = get_element(moon2)
@@ -380,10 +385,16 @@ def get_life_path_compat(lp1: int, lp2: int, lang: str = "en") -> Dict:
     return default
 
 
-def calculate_astro_compatibility(dob1: str, dob2: str, lang: str = "en") -> Dict:
+def calculate_astro_compatibility(
+    dob1: str,
+    dob2: str,
+    lang: str = "en",
+    sign1: Optional[str] = None,
+    sign2: Optional[str] = None,
+) -> Dict:
     """Calculate astrology-based compatibility."""
-    sign1 = get_zodiac_sign(dob1)
-    sign2 = get_zodiac_sign(dob2)
+    sign1 = sign1 or get_zodiac_sign(dob1)
+    sign2 = sign2 or get_zodiac_sign(dob2)
     elem1 = get_element(sign1)
     elem2 = get_element(sign2)
 
@@ -479,9 +490,15 @@ def calculate_combined_compatibility(
     dob2: str,
     relationship_type: str = "romantic",
     lang: str = "en",
+    positions1: Optional[Dict[str, float]] = None,
+    positions2: Optional[Dict[str, float]] = None,
 ) -> Dict:
     """
     Calculate full combined compatibility report - PRO LEVEL.
+
+    With both people's planet positions, signs come from the real planets and
+    the aspects between the two charts carry 30% of the score (element 10%,
+    modality 5%, Moon 15%, Venus 10%, Life Path 20%, Soul Urge 10%).
 
     Scoring weights (total 100%):
     - Element Harmony (Sun signs): 20%
@@ -491,17 +508,27 @@ def calculate_combined_compatibility(
     - Life Path Harmony: 20%
     - Soul Urge Connection: 10%
     """
+
+    def _sign(positions, body):
+        return sign_of(positions[body]) if positions and body in positions else None
+
+    have_charts = bool(positions1 and positions2)
+    sign1 = _sign(positions1, "Sun") or get_zodiac_sign(dob1)
+    sign2 = _sign(positions2, "Sun") or get_zodiac_sign(dob2)
+
     # Get base astro and numerology data
-    astro = calculate_astro_compatibility(dob1, dob2, lang)
+    astro = calculate_astro_compatibility(dob1, dob2, lang, sign1=sign1, sign2=sign2)
     numerology = calculate_numerology_compatibility(name1, dob1, name2, dob2, lang)
 
-    # Pro-level: Get additional compatibility dimensions
-    sign1 = get_zodiac_sign(dob1)
-    sign2 = get_zodiac_sign(dob2)
-
     modality_compat = get_modality_compat(sign1, sign2)
-    moon_compat = get_moon_sign_compat(dob1, dob2)
-    venus_compat = get_venus_compat(dob1, dob2)
+    moon_compat = get_moon_sign_compat(
+        dob1, dob2, _sign(positions1, "Moon"), _sign(positions2, "Moon")
+    )
+    venus_compat = get_venus_compat(
+        dob1, dob2, _sign(positions1, "Venus"), _sign(positions2, "Venus")
+    )
+    cross_aspects = synastry_aspects(positions1, positions2) if have_charts else []
+    chart_score = synastry_score(cross_aspects) if have_charts else None
 
     # Localize relationship context
     rel_context = RELATIONSHIP_TEXTS.get(
@@ -519,15 +546,38 @@ def calculate_combined_compatibility(
         if focus_trans:
             focus = focus_trans[0]
 
-    # PRO-LEVEL Combined score (6-dimension weighted average)
+    if have_charts:
+        weights = {
+            "chart": 0.30,
+            "element": 0.10,
+            "modality": 0.05,
+            "moon": 0.15,
+            "venus": 0.10,
+            "life_path": 0.20,
+            "soul": 0.10,
+        }
+    else:
+        weights = {
+            "chart": 0.0,
+            "element": 0.20,
+            "modality": 0.15,
+            "moon": 0.20,
+            "venus": 0.15,
+            "life_path": 0.20,
+            "soul": 0.10,
+        }
     combined_score = int(
-        astro["score"] * 0.20  # Element harmony
-        + modality_compat["score"] * 0.15  # Modality match
-        + moon_compat["score"] * 0.20  # Moon sign (emotional)
-        + venus_compat["score"] * 0.15  # Venus (love style)
-        + numerology["life_path_harmony"] * 0.20  # Life Path
-        + numerology["soul_connection"] * 0.10  # Soul Urge
+        (chart_score or 0) * weights["chart"]
+        + astro["score"] * weights["element"]
+        + modality_compat["score"] * weights["modality"]
+        + moon_compat["score"] * weights["moon"]
+        + venus_compat["score"] * weights["venus"]
+        + numerology["life_path_harmony"] * weights["life_path"]
+        + numerology["soul_connection"] * weights["soul"]
     )
+
+    def _pct(key):
+        return f"{round(weights[key] * 100)}%"
 
     # Generate advice based on relationship type
     if combined_score >= 85:
@@ -567,30 +617,47 @@ def calculate_combined_compatibility(
         "score_breakdown": {
             "element_harmony": {
                 "score": astro["score"],
-                "weight": "20%",
+                "weight": _pct("element"),
                 "desc": astro["element_harmony"],
             },
             "modality_match": {
                 "score": modality_compat["score"],
-                "weight": "15%",
+                "weight": _pct("modality"),
                 "desc": modality_compat["desc"],
             },
             "moon_connection": {
                 "score": moon_compat["score"],
-                "weight": "20%",
+                "weight": _pct("moon"),
                 "desc": moon_compat["desc"],
                 "moon1": moon_compat["moon1"],
                 "moon2": moon_compat["moon2"],
             },
             "venus_harmony": {
                 "score": venus_compat["score"],
-                "weight": "15%",
+                "weight": _pct("venus"),
                 "desc": venus_compat["desc"],
                 "venus1": venus_compat["venus1"],
                 "venus2": venus_compat["venus2"],
             },
-            "life_path": {"score": numerology["life_path_harmony"], "weight": "20%"},
-            "soul_urge": {"score": numerology["soul_connection"], "weight": "10%"},
+            "life_path": {
+                "score": numerology["life_path_harmony"],
+                "weight": _pct("life_path"),
+            },
+            "soul_urge": {
+                "score": numerology["soul_connection"],
+                "weight": _pct("soul"),
+            },
+            **(
+                {
+                    "chart_connection": {
+                        "score": chart_score,
+                        "weight": _pct("chart"),
+                        "aspects": cross_aspects[:8],
+                    }
+                }
+                if have_charts
+                else {}
+            ),
         },
         "astrology": {
             **astro,

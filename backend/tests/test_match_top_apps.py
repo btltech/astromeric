@@ -335,3 +335,100 @@ def test_months_list_exact_slow_planet_transits():
             assert t["date"].startswith(f"2027-{m['month']:02d}")
         if m["transits"]:
             assert m["transits"][0]["planet"] in m["highlights"][0]
+
+
+# --- Compatibility from the aspects between two charts ------------------------
+
+ADA = {
+    "name": "Ada Example",
+    "date_of_birth": "1984-11-02",
+    "time_of_birth": "22:15",
+    "latitude": 51.5072,
+    "longitude": -0.1276,
+    "timezone": "Europe/London",
+}
+
+
+def test_compatibility_scores_the_aspects_between_both_charts():
+    pytest.importorskip("swisseph")
+    from app.products.compatibility import build_compatibility
+
+    result = build_compatibility(PROFILE, ADA)
+    names = [d["name"] for d in result["dimensions"]]
+    assert names[0] == "Chart Connection"
+    chart = result["score_breakdown"]["chart_connection"]
+    assert chart["weight"] == "30%"
+    assert chart["aspects"], "expected real aspects between the two charts"
+    weights = [v["weight"] for v in result["score_breakdown"].values()]
+    assert sum(int(w.rstrip("%")) for w in weights) == 100
+    # Strengths now name real contacts between the charts.
+    assert any(" their " in s for s in result["strengths"])
+    assert 0 <= result["overall_score"] <= 100
+
+
+def test_birth_time_changes_the_moon_used():
+    pytest.importorskip("swisseph")
+    from app.products.compatibility import build_compatibility
+
+    # Born 1990-04-12 in Lagos: the Moon moved about 6 degrees in the day,
+    # crossing from Scorpio into Sagittarius late on the 12th (UTC).
+    early = build_compatibility({**PROFILE, "time_of_birth": "00:30"}, ADA)
+    late = build_compatibility({**PROFILE, "time_of_birth": "23:30"}, ADA)
+    moon = lambda r: r["score_breakdown"]["moon_connection"]["moon1"]  # noqa: E731
+    assert early["score_breakdown"]["chart_connection"]["aspects"] != late[
+        "score_breakdown"
+    ]["chart_connection"]["aspects"] or moon(early) != moon(late)
+
+
+def test_synastry_score_is_calibrated():
+    pytest.importorskip("swisseph")
+    import random
+    import statistics
+
+    from app.engine.synastry_score import (
+        synastry_aspects,
+        synastry_positions,
+        synastry_score,
+    )
+
+    rng = random.Random(3)
+
+    def person():
+        return {
+            "date_of_birth": f"{rng.randint(1965, 2005)}-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
+            "time_of_birth": f"{rng.randint(0, 23):02d}:{rng.randint(0, 59):02d}",
+            "timezone": "Europe/London",
+        }
+
+    scores = [
+        synastry_score(
+            synastry_aspects(synastry_positions(person()), synastry_positions(person()))
+        )
+        for _ in range(300)
+    ]
+    # About 65 with a rising sign, about 60 without (fewer contacts).
+    assert 55 <= statistics.mean(scores) <= 70
+    assert min(scores) < 45 and max(scores) > 85
+
+
+def test_without_the_ephemeris_the_old_scoring_is_used(monkeypatch):
+    import app.products.compatibility as pc
+
+    monkeypatch.setattr(pc, "synastry_positions", lambda person: None)
+    result = pc.build_compatibility(PROFILE, ADA)
+    assert "chart_connection" not in result["score_breakdown"]
+    assert result["score_breakdown"]["element_harmony"]["weight"] == "20%"
+
+
+def test_tense_contacts_are_described_as_friction():
+    from app.engine.synastry_score import describe
+
+    text = describe(
+        {
+            "person_a_point": "Saturn",
+            "person_b_point": "Jupiter",
+            "aspect": "square",
+            "effect": -0.4,
+        }
+    )
+    assert "friction" in text
