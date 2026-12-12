@@ -1,4 +1,5 @@
-const CACHE_NAME = 'astronumeric-cache-v3';
+// v4 drops old caches that held stale server replies.
+const CACHE_NAME = 'astronumeric-cache-v4';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/offline.html',
@@ -34,6 +35,10 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   // Only cache GET requests
   if (event.request.method !== 'GET') return;
+
+  // Only this site's own files. Server replies (moon phase, timing, AI
+  // allowance) must always be fresh, so the browser fetches them directly.
+  if (new URL(event.request.url).origin !== self.location.origin) return;
 
   // Network-first for navigations/HTML so deploys aren't stuck on cached index.html
   const accept = event.request.headers.get('Accept') || '';
