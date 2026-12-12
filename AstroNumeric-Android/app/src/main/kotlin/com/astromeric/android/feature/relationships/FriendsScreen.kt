@@ -58,6 +58,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.astromeric.android.core.model.percentOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -268,7 +269,7 @@ private fun FriendCompatibilityRow(compat: FriendCompatibilityData) {
             Text(
                 stringResource(
                     R.string.relationships_score_type_line,
-                    (compat.overallScore * 100).roundToInt(),
+                    percentOf(compat.overallScore),
                     relationshipTypeLabel(compat.relationshipType),
                 ),
                 style = MaterialTheme.typography.labelSmall,

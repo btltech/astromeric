@@ -408,7 +408,7 @@ fun HousePlacementRow(house: HousePlacement) {
 @Composable
 fun AspectRow(aspect: ChartAspect) {
     val orbLabel = aspect.orb?.let { stringResource(R.string.charts_row_orb, it) }
-    val strengthLabel = aspect.strength?.let { stringResource(R.string.charts_row_strength, (it * 100).toInt()) }
+    val strengthLabel = aspect.strength?.let { stringResource(R.string.charts_row_strength, (it * 100).toInt().coerceIn(0, 100)) }
     Text(
         text = buildString {
             append("${aspect.planetA} ${aspect.type} ${aspect.planetB}")

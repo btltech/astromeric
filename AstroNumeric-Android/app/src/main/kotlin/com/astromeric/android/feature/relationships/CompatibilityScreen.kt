@@ -58,6 +58,8 @@ import com.astromeric.android.core.ui.PremiumLoadingCard
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import com.astromeric.android.core.model.percentOf
+import com.astromeric.android.core.model.asBullets
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -342,7 +344,7 @@ private fun CompatibilityResultCard(
                 Text(
                     stringResource(
                         R.string.relationships_score_mode_chip,
-                        (compatibility.overallScore * 100).toInt(),
+                        percentOf(compatibility.overallScore),
                         compatibilityModeLabel(compatibilityMode),
                     ),
                 )
@@ -355,7 +357,7 @@ private fun CompatibilityResultCard(
         compatibility.dimensions.take(3).forEach { dimension ->
             Text(
                 text = buildString {
-                    append(stringResource(R.string.relationships_dimension_score, dimension.name, (dimension.score * 100).toInt()))
+                    append(stringResource(R.string.relationships_dimension_score, dimension.name, percentOf(dimension.score)))
                     dimension.interpretation?.let { append(" · $it") }
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -364,13 +366,13 @@ private fun CompatibilityResultCard(
         }
         if (compatibility.strengths.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.relationships_strengths, compatibility.strengths.joinToString()),
+                text = stringResource(R.string.relationships_strengths, compatibility.strengths.asBullets()),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
         if (compatibility.recommendations.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.relationships_recommendations, compatibility.recommendations.joinToString()),
+                text = stringResource(R.string.relationships_recommendations, compatibility.recommendations.asBullets()),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

@@ -403,7 +403,7 @@ fun YearAheadScreen(
                                     Text(
                                         text = stringResource(
                                             R.string.year_ahead_month_ingresses_format,
-                                            month.ingresses.joinToString(separator = " • ") { "${it.planet} -> ${it.sign}" },
+                                            month.ingresses.joinToString(separator = " • ") { "${it.planet} → ${it.sign}" },
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,

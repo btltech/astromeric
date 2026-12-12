@@ -63,6 +63,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
+import com.astromeric.android.core.model.percentOf
+import com.astromeric.android.core.model.asBullets
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -141,7 +143,7 @@ fun RelationshipsScreen(
             it.mode == compatibilityMode
     }
     val filteredRelationships = savedRelationships.filter { relationshipFilterMode == null || it.mode == relationshipFilterMode }
-    val averageCompatibilityScore = if (savedRelationships.isEmpty()) 0 else ((savedRelationships.sumOf { it.overallScore.toDouble() } / savedRelationships.size) * 100).toInt()
+    val averageCompatibilityScore = if (savedRelationships.isEmpty()) 0 else savedRelationships.sumOf { percentOf(it.overallScore) } / savedRelationships.size
 
     LaunchedEffect(selectedProfile?.id, profiles.size) {
         if (comparisonProfiles.none { it.id == selectedComparisonProfileId }) {
@@ -647,7 +649,7 @@ private fun CompatibilityResultSummary(
             Text(
                 stringResource(
                     R.string.relationships_score_mode_chip,
-                    (compatibility.overallScore * 100).toInt(),
+                    percentOf(compatibility.overallScore),
                     modeLabel,
                 ),
             )
@@ -663,7 +665,7 @@ private fun CompatibilityResultSummary(
     }
     compatibility.dimensions.take(3).forEach { dimension ->
         val dimensionText = buildString {
-            append(stringResource(R.string.relationships_dimension_score, dimension.name, (dimension.score * 100).toInt()))
+            append(stringResource(R.string.relationships_dimension_score, dimension.name, percentOf(dimension.score)))
             dimension.interpretation?.let {
                 append(" · ")
                 append(it)
@@ -677,13 +679,13 @@ private fun CompatibilityResultSummary(
     }
     if (compatibility.strengths.isNotEmpty()) {
         Text(
-            text = stringResource(R.string.relationships_strengths, compatibility.strengths.joinToString()),
+            text = stringResource(R.string.relationships_strengths, compatibility.strengths.asBullets()),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
     if (compatibility.recommendations.isNotEmpty()) {
         Text(
-            text = stringResource(R.string.relationships_recommendations, compatibility.recommendations.joinToString()),
+            text = stringResource(R.string.relationships_recommendations, compatibility.recommendations.asBullets()),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -862,7 +864,7 @@ private fun SavedRelationshipRow(
                 text = stringResource(
                     R.string.relationships_saved_meta,
                     modeLabel,
-                    (relationship.overallScore * 100).toInt(),
+                    percentOf(relationship.overallScore),
                     relationship.updatedAt.substringBefore('T'),
                 ),
                 style = MaterialTheme.typography.bodySmall,
@@ -881,7 +883,7 @@ private fun SavedRelationshipRow(
             }
             if (relationship.strengths.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.relationships_strengths, relationship.strengths.joinToString()),
+                    text = stringResource(R.string.relationships_strengths, relationship.strengths.asBullets()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -917,7 +919,7 @@ private fun CosmicCircleRow(
             Text(
                 text = stringResource(
                     R.string.relationships_score_type_line,
-                    (compatibility.overallScore * 100).toInt(),
+                    percentOf(compatibility.overallScore),
                     relationshipLabel,
                 ),
                 style = MaterialTheme.typography.bodySmall,
@@ -929,14 +931,14 @@ private fun CosmicCircleRow(
             )
             if (compatibility.strengths.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.relationships_strengths, compatibility.strengths.joinToString()),
+                    text = stringResource(R.string.relationships_strengths, compatibility.strengths.asBullets()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (compatibility.recommendations.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.relationships_nurture, compatibility.recommendations.joinToString()),
+                    text = stringResource(R.string.relationships_nurture, compatibility.recommendations.asBullets()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

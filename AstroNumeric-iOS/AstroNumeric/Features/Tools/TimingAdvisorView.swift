@@ -477,12 +477,8 @@ struct TimingAdvisorView: View {
             )
 
             let payload = response.data
-            let primaryDay: TimingDayPayload
-            if payload.todayIsBest == false, let bestUpcoming = payload.bestUpcoming {
-                primaryDay = bestUpcoming
-            } else {
-                primaryDay = payload.today
-            }
+            // The score and windows are today's; the advice line names any better day.
+            let primaryDay = payload.today
 
             let bestTimes = (primaryDay.bestHours ?? []).map(formatHourWindow)
             let avoidTimes = primaryDay.warnings ?? []

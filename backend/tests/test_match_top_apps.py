@@ -442,6 +442,30 @@ def test_tense_contacts_are_described_as_friction():
     assert "friction" in text
 
 
+def test_named_contacts_read_differently_when_easy_or_hard():
+    """A square must not get the same happy sentence as a trine."""
+    from app.engine.synastry_score import _THEMES, describe
+
+    def text(a, b, aspect, effect):
+        return describe(
+            {
+                "person_a_point": a,
+                "person_b_point": b,
+                "aspect": aspect,
+                "effect": effect,
+            }
+        )
+
+    assert text("Venus", "Jupiter", "trine", 0.9).endswith("generosity and fun.")
+    hard = text("Venus", "Jupiter", "square", -0.7)
+    assert "generosity and fun" not in hard
+    assert "excess" in hard
+    assert "quick tempers" not in text("Mars", "Moon", "trine", 0.9)
+    assert "quick tempers" in text("Mars", "Moon", "square", -0.7)
+    for easy, tense in _THEMES.values():
+        assert easy != tense
+
+
 def test_year_ahead_and_transit_routes_know_when_the_birth_time_is_missing():
     """The routes must not fill in noon as if it were a real birth time."""
     pytest.importorskip("swisseph")

@@ -76,30 +76,100 @@ _HARD_PLANETS = {"Mars", "Saturn"}
 _TYPICAL_TOTAL = 6.5
 _SPREAD = 6.0
 
+# What each contact means when it flows, and when it grinds.
 _THEMES = {
-    frozenset(["Sun", "Moon"]): "a classic sign of mutual understanding",
-    frozenset(["Venus", "Mars"]): "strong physical and romantic chemistry",
-    frozenset(["Moon"]): "how your emotional rhythms meet",
-    frozenset(["Moon", "Venus"]): "tenderness and affection",
-    frozenset(["Sun", "Venus"]): "warmth and admiration",
-    frozenset(["Saturn", "Sun"]): "commitment, with some weight",
-    frozenset(["Saturn", "Moon"]): "loyalty that can feel restrictive",
-    frozenset(["Saturn", "Venus"]): "staying power that needs warmth",
-    frozenset(["Mercury"]): "how you talk and think together",
-    frozenset(["Jupiter", "Sun"]): "encouragement and growth",
-    frozenset(["Jupiter", "Venus"]): "generosity and fun",
-    frozenset(["Ascendant", "Sun"]): "an instant sense of recognition",
-    frozenset(["Ascendant", "Venus"]): "easy attraction",
-    frozenset(["Ascendant", "Moon"]): "feeling at home with each other",
-    frozenset(["Sun", "Mars"]): "energy that can spark or clash",
-    frozenset(["Moon", "Mars"]): "passion, and quick tempers",
-    frozenset(["Mars"]): "matching drive that can turn competitive",
-    frozenset(["Mercury", "Mars"]): "lively debate that can get sharp",
-    frozenset(["Jupiter", "Moon"]): "generous emotional support",
-    frozenset(["Mercury", "Moon"]): "talking about feelings",
-    frozenset(["Mercury", "Sun"]): "understanding each other's ideas",
-    frozenset(["Sun"]): "how your core selves meet",
-    frozenset(["Venus"]): "shared tastes and values",
+    frozenset(["Sun", "Moon"]): (
+        "a classic sign of mutual understanding",
+        "needs that pull in different directions",
+    ),
+    frozenset(["Venus", "Mars"]): (
+        "strong physical and romantic chemistry",
+        "strong attraction with some push and pull",
+    ),
+    frozenset(["Moon"]): (
+        "emotional rhythms that fall into step",
+        "emotional rhythms that take adjusting to",
+    ),
+    frozenset(["Moon", "Venus"]): (
+        "tenderness and affection",
+        "affection that can feel out of sync",
+    ),
+    frozenset(["Sun", "Venus"]): (
+        "warmth and admiration",
+        "admiration, with different tastes",
+    ),
+    frozenset(["Saturn", "Sun"]): (
+        "steady commitment and respect",
+        "commitment that can feel heavy",
+    ),
+    frozenset(["Saturn", "Moon"]): (
+        "loyalty and emotional security",
+        "loyalty that can feel restrictive",
+    ),
+    frozenset(["Saturn", "Venus"]): (
+        "staying power and devotion",
+        "affection held back by caution",
+    ),
+    frozenset(["Mercury"]): (
+        "talking and thinking in step",
+        "misunderstandings that need patience",
+    ),
+    frozenset(["Jupiter", "Sun"]): (
+        "encouragement and growth",
+        "big promises that can overreach",
+    ),
+    frozenset(["Jupiter", "Venus"]): (
+        "generosity and fun",
+        "indulgence that can tip into excess",
+    ),
+    frozenset(["Ascendant", "Sun"]): (
+        "an instant sense of recognition",
+        "strong presences that can clash in style",
+    ),
+    frozenset(["Ascendant", "Venus"]): (
+        "easy attraction",
+        "attraction, with different styles",
+    ),
+    frozenset(["Ascendant", "Moon"]): (
+        "feeling at home with each other",
+        "moods that rub against each other's manner",
+    ),
+    frozenset(["Sun", "Mars"]): (
+        "energy that spurs each other on",
+        "energy that can spark or clash",
+    ),
+    frozenset(["Moon", "Mars"]): (
+        "passion and protective energy",
+        "passion, and quick tempers",
+    ),
+    frozenset(["Mars"]): (
+        "matching drive that pulls together",
+        "matching drive that can turn competitive",
+    ),
+    frozenset(["Mercury", "Mars"]): (
+        "lively, stimulating debate",
+        "debate that can get sharp",
+    ),
+    frozenset(["Jupiter", "Moon"]): (
+        "generous emotional support",
+        "emotional generosity that can overpromise",
+    ),
+    frozenset(["Mercury", "Moon"]): (
+        "talking about feelings with ease",
+        "head and heart speaking different languages",
+    ),
+    frozenset(["Mercury", "Sun"]): (
+        "understanding each other's ideas",
+        "ideas that can talk past each other",
+    ),
+    frozenset(["Sun"]): (
+        "core selves that recognise each other",
+        "core selves with different priorities",
+    ),
+    frozenset(["Venus"]): (
+        "shared tastes and values",
+        "different tastes and values",
+    ),
 }
 
 
@@ -204,9 +274,10 @@ def describe(aspect: Dict, name_a: str = "Your", name_b: str = "their") -> str:
         if aspect["effect"] >= 0
         else "friction that asks for patience"
     )
-    theme = _THEMES.get(
-        frozenset([aspect["person_a_point"], aspect["person_b_point"]]), fallback
+    themes = _THEMES.get(
+        frozenset([aspect["person_a_point"], aspect["person_b_point"]])
     )
+    theme = (themes[0] if aspect["effect"] >= 0 else themes[1]) if themes else fallback
     return (
         f"{name_a} {aspect['person_a_point']} {aspect['aspect']} {name_b} "
         f"{aspect['person_b_point']}: {theme}."
