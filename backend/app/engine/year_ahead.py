@@ -6,9 +6,15 @@ major transits, and personalized themes.
 """
 
 import calendar
+from zoneinfo import ZoneInfo
 from datetime import date, datetime
 from typing import Dict, List, Optional
 
+from .yearly_transits import (
+    slow_planet_transits,
+    solar_return_chart,
+    solar_return_moment,
+)
 from ..interpretation.translations import get_translation
 from . import sky_events
 
@@ -359,6 +365,7 @@ def build_monthly_forecast(
     natal_chart: Dict,
     personal_year: int,
     lang: str = "en",
+    transits: Optional[List[Dict]] = None,
 ) -> Dict:
     """Build forecast for a specific month."""
     month_theme = MONTHLY_THEMES.get(month, {})
@@ -386,8 +393,16 @@ def build_monthly_forecast(
     # Calculate personal month number
     personal_month = (personal_year + month) % 9 or 9
 
-    # Generate month highlights
+    # This month's exact slow-planet transits to the birth chart lead.
+    month_transits = [t for t in (transits or []) if t["date"].startswith(month_str)]
     highlights = []
+    for t in month_transits[:4]:
+        day = datetime.fromisoformat(t["date"]).day
+        retro = " (retrograde)" if t["retrograde"] else ""
+        highlights.append(
+            f"{t['planet']} {t['aspect']} your {t['natal_point']} on "
+            f"{MONTH_NAMES[month - 1]} {day}{retro}"
+        )
 
     if month_eclipses:
         for ecl in month_eclipses:
@@ -411,6 +426,7 @@ def build_monthly_forecast(
         "personal_month": personal_month,
         "eclipses": month_eclipses,
         "ingresses": month_ingresses,
+        "transits": month_transits,
         "highlights": highlights,
     }
 
@@ -475,13 +491,19 @@ def build_year_ahead_forecast(
     # Get ingresses
     year_ingresses = get_ingresses_for_year(year)
 
-    # Build monthly forecasts
+    # Exact slow-planet transits to the birth chart, month by month
+    try:
+        year_transits = slow_planet_transits(natal_chart, year)
+    except Exception:
+        year_transits = []
     monthly_forecasts = []
     for month in range(1, 13):
         monthly = build_monthly_forecast(
-            month, year, natal_chart, personal_year, lang=lang
+            month, year, natal_chart, personal_year, lang=lang, transits=year_transits
         )
         monthly_forecasts.append(monthly)
+
+    solar_return = _solar_return_section(profile, natal_chart, year, solar_return_date)
 
     # Generate key themes
     key_themes = _generate_key_themes(
@@ -516,10 +538,7 @@ def build_year_ahead_forecast(
             "number": universal_year,
             "theme": univ_theme,
         },
-        "solar_return": {
-            "date": solar_return_date.strftime("%Y-%m-%d"),
-            "description": f"Your personal new year begins around {solar_return_date.strftime('%B %d')}",
-        },
+        "solar_return": solar_return,
         "eclipses": {
             "all": year_eclipses,
             "personal_impacts": eclipse_impacts,
@@ -529,6 +548,44 @@ def build_year_ahead_forecast(
         "key_themes": key_themes,
         "advice": advice,
     }
+
+
+def _solar_return_section(
+    profile: Dict, natal_chart: Dict, year: int, birthday: datetime
+) -> Dict:
+    """The exact Solar Return and its chart; the birthday if it cannot be computed."""
+    fallback = {
+        "date": birthday.strftime("%Y-%m-%d"),
+        "description": f"Your personal new year begins around {birthday.strftime('%B %d')}",
+    }
+    try:
+        moment = solar_return_moment(natal_chart, year)
+    except Exception:
+        moment = None
+    if moment is None:
+        return fallback
+    tz_name = profile.get("timezone") or "UTC"
+    try:
+        local = moment.astimezone(ZoneInfo(tz_name))
+    except Exception:
+        tz_name, local = "UTC", moment
+    section = {
+        "date": local.strftime("%Y-%m-%d"),
+        "time": local.strftime("%H:%M"),
+        "timezone": tz_name,
+        "moment_utc": moment.isoformat(timespec="minutes"),
+        "description": (
+            f"Your Solar Return, when the Sun comes back to where it was when you "
+            f"were born, is on {local.strftime('%B')} {local.day} at "
+            f"{local.strftime('%H:%M')} ({tz_name}). Your personal new year starts then."
+        ),
+    }
+    if not (natal_chart.get("metadata") or {}).get("birth_time_assumed"):
+        try:
+            section["chart"] = solar_return_chart(profile, moment)
+        except Exception:
+            pass
+    return section
 
 
 def _get_personal_year_theme(num: int, lang: str = "en") -> str:

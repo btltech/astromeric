@@ -256,3 +256,82 @@ def test_void_answer_keeps_its_old_keys():
         "advice",
     ):
         assert key in result
+
+
+# --- Year Ahead: Solar Return and monthly transits ---------------------------
+
+PROFILE = {
+    "name": "Test Person",
+    "date_of_birth": "1990-04-12",
+    "time_of_birth": "08:30",
+    "latitude": 6.5244,
+    "longitude": 3.3792,
+    "timezone": "Africa/Lagos",
+}
+
+
+def _year_ahead(profile=PROFILE, year=2027):
+    pytest.importorskip("swisseph")
+    pytest.importorskip("flatlib")
+    from app.chart_service import build_natal_chart
+    from app.engine.year_ahead import build_year_ahead_forecast
+
+    natal = build_natal_chart(profile)
+    return natal, build_year_ahead_forecast(profile, natal, year)
+
+
+def test_solar_return_is_the_exact_moment_the_sun_returns():
+    import swisseph as swe
+
+    natal, forecast = _year_ahead()
+    sr = forecast["solar_return"]
+    moment = datetime.fromisoformat(sr["moment_utc"])
+    jd = swe.julday(
+        moment.year, moment.month, moment.day, moment.hour + moment.minute / 60
+    )
+    sun_then = swe.calc_ut(jd, swe.SUN)[0][0]
+    natal_sun = next(p for p in natal["planets"] if p["name"] == "Sun")
+    gap = abs((sun_then - natal_sun["absolute_degree"] + 180) % 360 - 180)
+    assert gap < 0.001  # one minute of time is about 0.0007 degrees
+    assert sr["date"] == "2027-04-12"
+    assert sr["timezone"] == "Africa/Lagos"
+    assert sr["time"] in sr["description"]
+    assert sr["chart"]["ascendant"]["sign"]
+    assert 1 <= sr["chart"]["sun_house"] <= 12
+
+
+def test_solar_return_without_a_birth_time_has_no_chart():
+    _, forecast = _year_ahead({**PROFILE, "time_of_birth": None})
+    assert "date" in forecast["solar_return"]
+    assert "chart" not in forecast["solar_return"]
+
+
+def test_months_list_exact_slow_planet_transits():
+    import swisseph as swe
+
+    natal, forecast = _year_ahead()
+    months = forecast["monthly_forecasts"]
+    transits = [t for m in months for t in m["transits"]]
+    assert transits
+    natal_sun = next(p for p in natal["planets"] if p["name"] == "Sun")
+    # Saturn crosses this person's Sun (22 Aries) in May 2027 and again,
+    # retrograde, in November.
+    saturn_sun = [
+        t
+        for t in transits
+        if t["planet"] == "Saturn"
+        and t["natal_point"] == "Sun"
+        and t["aspect"] == "conjunction"
+    ]
+    assert [t["date"][:7] for t in saturn_sun] == ["2027-05", "2027-11"]
+    assert saturn_sun[1]["retrograde"] is True
+    for t in saturn_sun:
+        day = datetime.fromisoformat(t["date"])
+        jd = swe.julday(day.year, day.month, day.day, 12.0)
+        sat = swe.calc_ut(jd, swe.SATURN)[0][0]
+        assert abs((sat - natal_sun["absolute_degree"] + 180) % 360 - 180) < 0.2
+    for m in months:
+        for t in m["transits"]:
+            assert t["date"].startswith(f"2027-{m['month']:02d}")
+        if m["transits"]:
+            assert m["transits"][0]["planet"] in m["highlights"][0]
