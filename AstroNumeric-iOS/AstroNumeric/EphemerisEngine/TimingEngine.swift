@@ -61,14 +61,26 @@ actor TimingEngine {
         // Get natal chart for transit-natal aspect scoring
         let natalPlanets = (try? await EphemerisEngine.shared.calculateNatalChart(profile: profile))?.planets ?? []
         
-        // Calculate solar times for accurate planetary hours (if location available)
-        let solarTimes = try? await EphemerisEngine.shared.calculateSunriseSunset(
-            latitude: profile.latitude ?? 0,
-            longitude: profile.longitude ?? 0
-        )
-        
         let calendar = Calendar.current
         let now = Date()
+        
+        // Real sunrise and sunset for every day the scan touches, from the day
+        // before (hours before sunrise belong to the previous night) to the day
+        // after the last (the last night ends at the next sunrise).
+        var solarTimes: [Date: EphemerisEngine.SolarTimes] = [:]
+        if let place = Self.sunriseLocation(profile: profile, deviceTimeZone: calendar.timeZone, at: now) {
+            let today = calendar.startOfDay(for: now)
+            for offset in -1...(daysToScan + 1) {
+                guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                      let noon = calendar.date(byAdding: .hour, value: 12, to: day),
+                      let times = try? await EphemerisEngine.shared.calculateSunriseSunset(
+                          latitude: place.latitude,
+                          longitude: place.longitude,
+                          date: noon
+                      ) else { continue }
+                solarTimes[day] = times
+            }
+        }
         
         // Scan windows across days
         var allWindows: [ScoredWindow] = []
@@ -209,14 +221,14 @@ actor TimingEngine {
         at date: Date,
         activity: String,
         natalPlanets: [PlanetPlacement],
-        solarTimes: EphemerisEngine.SolarTimes?,
+        solarTimes: [Date: EphemerisEngine.SolarTimes],
         profile: Profile
     ) async -> WindowResult {
         // Get transit positions at this time
         let transits = (try? await EphemerisEngine.shared.calculateCurrentTransits(date: date)) ?? []
         
         // 1. Planetary Hour Score (25%)
-        let hourRuler = chaldeanPlanetaryHour(at: date, solarTimes: solarTimes)
+        let hourRuler = Self.planetaryHourRuler(at: date, calendar: .current) { solarTimes[$0] }
         let rulers = Self.activityRulers[activity] ?? []
         let hourScore: Double = rulers.contains(hourRuler) ? 1.0 : 0.4
         
@@ -379,43 +391,80 @@ actor TimingEngine {
     
     // MARK: - Planetary Hour (Chaldean)
     
-    /// Calculate the Chaldean planetary hour ruler, optionally using real sunrise/sunset.
-    private func chaldeanPlanetaryHour(at date: Date, solarTimes: EphemerisEngine.SolarTimes?) -> String {
-        let calendar = Calendar.current
-        let weekday = calendar.component(.weekday, from: date)
-        
-        let chaldean = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"]
-        let dayRulers = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
-        let dayRuler = dayRulers[weekday - 1]
-        guard let startIdx = chaldean.firstIndex(of: dayRuler) else { return "Unknown" }
-        
-        if let solar = solarTimes {
-            // Use real sunrise/sunset for accurate planetary hours
-            let sunrise = solar.sunrise
-            let sunset = solar.sunset
-            
-            let isDaytime = date >= sunrise && date < sunset
-            let periodStart = isDaytime ? sunrise : sunset
-            let periodDuration = isDaytime ? solar.daylightMinutes : solar.nighttimeMinutes
-            let hourDuration = periodDuration / 12.0 // Each "hour" = 1/12 of day or night
-            
-            let minutesIntoPeriod = date.timeIntervalSince(periodStart) / 60.0
-            let hourNum = Int(minutesIntoPeriod / hourDuration)
-            let offset = isDaytime ? hourNum : hourNum + 12
-            
-            return chaldean[(startIdx + offset) % 7]
-        } else {
-            // Fallback: fixed 6 AM / 6 PM
-            let hour = calendar.component(.hour, from: date)
-            let minute = calendar.component(.minute, from: date)
-            let totalMins = hour * 60 + minute
-            let isDaytime = totalMins >= 360 && totalMins < 1080
-            let minsIntoPeriod = isDaytime ? totalMins - 360 : (totalMins >= 1080 ? totalMins - 1080 : totalMins + 360)
-            let hourNum = minsIntoPeriod / 60
-            let offset = isDaytime ? hourNum : hourNum + 12
-            
-            return chaldean[(startIdx + offset) % 7]
+    private static let chaldeanOrder = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"]
+    private static let weekdayRulers = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
+
+    /// Where to work out sunrise: the birthplace while the device is on the
+    /// birthplace's clock; otherwise the birth latitude at the longitude the
+    /// device's own time zone implies. Nil without a birthplace, so the caller
+    /// uses fixed 6 AM / 6 PM hours instead of a sunrise at 0°, 0°.
+    static func sunriseLocation(
+        profile: Profile,
+        deviceTimeZone: TimeZone,
+        at date: Date
+    ) -> (latitude: Double, longitude: Double)? {
+        guard let latitude = profile.latitude, let longitude = profile.longitude else { return nil }
+        guard let birthZoneName = profile.timezone,
+              let birthZone = TimeZone(identifier: birthZoneName),
+              birthZone.identifier != deviceTimeZone.identifier,
+              birthZone.secondsFromGMT(for: date) != deviceTimeZone.secondsFromGMT(for: date)
+        else {
+            return (latitude, longitude)
         }
+        let standardOffset = Double(deviceTimeZone.secondsFromGMT(for: date))
+            - deviceTimeZone.daylightSavingTimeOffset(for: date)
+        let zoneLongitude = max(-180, min(180, standardOffset / 3600.0 * 15.0))
+        return (latitude, zoneLongitude)
+    }
+
+    /// The Chaldean ruler of the planetary hour that contains `date`.
+    ///
+    /// A planetary day runs from one sunrise to the next: twelve day hours from
+    /// sunrise to sunset, twelve night hours from sunset to the next sunrise,
+    /// starting with the ruler of that weekday. Before sunrise it is still the
+    /// previous day's night. `solarTimes` gives sunrise and sunset for the day
+    /// that starts at the given midnight; without them 6 AM and 6 PM are used.
+    static func planetaryHourRuler(
+        at date: Date,
+        calendar: Calendar,
+        solarTimes: (Date) -> EphemerisEngine.SolarTimes?
+    ) -> String {
+        func times(for day: Date) -> (sunrise: Date, sunset: Date) {
+            if let real = solarTimes(day), real.sunset > real.sunrise {
+                return (real.sunrise, real.sunset)
+            }
+            let sunrise = calendar.date(byAdding: .hour, value: 6, to: day) ?? day
+            let sunset = calendar.date(byAdding: .hour, value: 18, to: day) ?? day
+            return (sunrise, sunset)
+        }
+        func shift(_ day: Date, by days: Int) -> Date {
+            calendar.date(byAdding: .day, value: days, to: day) ?? day
+        }
+
+        let today = calendar.startOfDay(for: date)
+        let current = times(for: today)
+
+        let rulingDay: Date
+        let hourIndex: Int
+        if date >= current.sunrise && date < current.sunset {
+            rulingDay = today
+            let length = current.sunset.timeIntervalSince(current.sunrise) / 12
+            hourIndex = Int(date.timeIntervalSince(current.sunrise) / length)
+        } else if date >= current.sunset {
+            rulingDay = today
+            let nextSunrise = times(for: shift(today, by: 1)).sunrise
+            let length = nextSunrise.timeIntervalSince(current.sunset) / 12
+            hourIndex = 12 + Int(date.timeIntervalSince(current.sunset) / length)
+        } else {
+            rulingDay = shift(today, by: -1)
+            let previousSunset = times(for: rulingDay).sunset
+            let length = current.sunrise.timeIntervalSince(previousSunset) / 12
+            hourIndex = 12 + Int(date.timeIntervalSince(previousSunset) / length)
+        }
+
+        let weekday = calendar.component(.weekday, from: rulingDay)
+        guard let start = chaldeanOrder.firstIndex(of: weekdayRulers[weekday - 1]) else { return "Unknown" }
+        return chaldeanOrder[(start + min(max(hourIndex, 0), 23)) % 7]
     }
     
     // MARK: - Tips Generation

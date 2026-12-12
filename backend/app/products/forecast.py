@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from ..chart_service import build_natal_chart, build_transit_chart
+from ..engine.current_place import current_place
 from ..engine.guidance import get_daily_guidance
 from ..numerology_engine import build_numerology
 from ..rule_engine import RuleEngine
@@ -35,7 +36,8 @@ def build_forecast(
     If `target_date` is omitted, uses today's date in the user's timezone.
     Forecast calculations are anchored at local noon to avoid DST/midnight edge-cases.
     """
-    anchor = _resolve_anchor_datetime(profile, target_date)
+    here = current_place(profile)
+    anchor = _resolve_anchor_datetime(here, target_date)
     natal = build_natal_chart(profile)
     transit = build_transit_chart(profile, anchor)
     numerology = build_numerology(profile["name"], profile["date_of_birth"], anchor)
@@ -71,9 +73,9 @@ def build_forecast(
         transit,
         numerology,
         scope,
-        latitude=profile.get("latitude"),
-        longitude=profile.get("longitude"),
-        timezone=profile.get("timezone", "UTC"),
+        latitude=here["latitude"],
+        longitude=here["longitude"],
+        timezone=here["timezone"],
         lang=lang,
     )
 

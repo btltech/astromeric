@@ -361,7 +361,18 @@ function toFlatProfilePayload(profile: ProfilePayload) {
     longitude: hasPlace ? profile.location?.longitude : undefined,
     timezone: hasPlace ? profile.location?.timezone ?? 'UTC' : undefined,
     house_system: profile.house_system ?? 'Placidus',
+    // Where the visitor is now, for "today" and clock times. The chart itself
+    // still uses the birth place.
+    current_timezone: deviceTimeZone(),
   };
+}
+
+function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function fetchForecast(

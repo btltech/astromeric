@@ -117,6 +117,14 @@ class ProfilePayload(BaseModel):
     date: Optional[str] = Field(
         None, description="Optional reference date for calculations (YYYY-MM-DD)"
     )
+    current_timezone: Optional[str] = Field(
+        None,
+        max_length=64,
+        description=(
+            "IANA timezone of the device right now. Used for 'today', sunrise "
+            "and planetary hours; the birth chart still uses the birth place."
+        ),
+    )
 
 
 class NatalProfileRequest(BaseModel):

@@ -192,6 +192,7 @@ async def calculate_daily_forecast(
             "longitude": req.profile.longitude,
             "timezone": req.profile.timezone,
             "house_system": getattr(req.profile, "house_system", None),
+            "current_timezone": getattr(req.profile, "current_timezone", None),
         }
 
         # Calculate forecast
@@ -380,6 +381,7 @@ async def calculate_weekly_forecast(
             "longitude": req.profile.longitude,
             "timezone": req.profile.timezone,
             "house_system": getattr(req.profile, "house_system", None),
+            "current_timezone": getattr(req.profile, "current_timezone", None),
         }
 
         # Calculate forecast
@@ -475,6 +477,7 @@ async def calculate_monthly_forecast(
             "longitude": req.profile.longitude,
             "timezone": req.profile.timezone,
             "house_system": getattr(req.profile, "house_system", None),
+            "current_timezone": getattr(req.profile, "current_timezone", None),
         }
 
         # Calculate forecast
