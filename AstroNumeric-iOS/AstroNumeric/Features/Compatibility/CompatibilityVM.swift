@@ -14,9 +14,15 @@ final class CompatibilityVM {
     
     // Second profile for comparison
     var personBName = ""
-    var personBDOB = Date()
+    var personBDOB = CompatibilityVM.defaultPartnerDOB
     var personBTime: Date?
     var personBPlace = ""
+
+    /// Start the picker 30 years back rather than today, so most people
+    /// only need a short scroll to reach their partner's birth year.
+    static var defaultPartnerDOB: Date {
+        Calendar.current.date(byAdding: .year, value: -30, to: Date()) ?? Date()
+    }
     
     // Use an existing saved profile for person B (higher accuracy)
     var useSavedProfileForPersonB: Bool = false
@@ -171,7 +177,7 @@ final class CompatibilityVM {
         compatibilityData = nil
         error = nil
         personBName = ""
-        personBDOB = Date()
+        personBDOB = CompatibilityVM.defaultPartnerDOB
         personBTime = nil
         personBPlace = ""
         useSavedProfileForPersonB = false

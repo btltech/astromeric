@@ -174,6 +174,7 @@ struct CompatibilityView: View {
                         DatePicker(
                             "Birth Date",
                             selection: $viewModel.personBDOB,
+                            in: ...Date(),
                             displayedComponents: .date
                         )
                         .datePickerStyle(.compact)

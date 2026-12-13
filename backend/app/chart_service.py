@@ -926,12 +926,12 @@ def _chart_with_flatlib(dt: datetime, profile: Dict, chart_type: str) -> Dict:
             _node, _ = swe.calc_ut(_node_jd, swe.TRUE_NODE)
             for point in points:
                 if point["name"] in ("North Node", "South Node"):
-                    lon = _node[0] % 360
+                    node_lon = _node[0] % 360
                     if point["name"] == "South Node":
-                        lon = (lon + 180) % 360
-                    point["absolute_degree"] = round(lon, 4)
-                    point["sign"] = ZODIAC_SIGNS[int(lon // 30) % 12]
-                    point["degree"] = round(lon % 30, 4)
+                        node_lon = (node_lon + 180) % 360
+                    point["absolute_degree"] = round(node_lon, 4)
+                    point["sign"] = ZODIAC_SIGNS[int(node_lon // 30) % 12]
+                    point["degree"] = round(node_lon % 30, 4)
                     point["retrograde"] = _node[3] < 0
                     point["speed"] = round(_node[3], 5)
                     point["node_type"] = "true"

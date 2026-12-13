@@ -100,3 +100,23 @@ def test_polar_natal_response_reports_the_houses_used():
     meta = resp.json()["data"]["metadata"]
     assert meta["house_system"] == "Porphyry"
     assert "poles" in meta["house_system_note"]
+
+
+def test_true_node_does_not_overwrite_the_birthplace():
+    pytest.importorskip("swisseph")
+    chart = build_natal_chart(PROFILE)
+    if chart["metadata"].get("provider") != "flatlib":
+        pytest.skip("flatlib not available")
+    assert chart["metadata"]["location"]["lon"] == pytest.approx(3.3792)
+
+
+def test_natal_profile_response_includes_nodes_and_chiron():
+    pytest.importorskip("swisseph")
+    from starlette.testclient import TestClient
+
+    from app.main import app
+
+    resp = TestClient(app).post("/v2/profiles/natal", json={"profile": PROFILE})
+    assert resp.status_code == 200
+    names = {p["name"] for p in resp.json()["data"]["chart"]["points"]}
+    assert {"North Node", "South Node"} <= names

@@ -106,6 +106,8 @@ export interface LiveNatalProfile {
       moon_sign_uncertain?: boolean;
     };
     planets: LiveChartPlanet[];
+    /** Lunar nodes, Chiron, Part of Fortune and asteroids (older servers omit it). */
+    points?: LiveChartPlanet[];
     houses: LiveChartHouse[];
     aspects: LiveChartAspect[];
   };
