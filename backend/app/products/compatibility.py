@@ -215,13 +215,33 @@ def _build_dimensions(score_breakdown: Dict, result: Dict) -> List[Dict[str, Any
             {
                 "name": "Soul Connection",
                 "score": float(soul_score),  # 0-100 scale
-                "interpretation": numerology.get(
-                    "summary", "Deep inner connection potential."
+                "interpretation": _soul_connection_reading(
+                    numerology.get("person1", {}).get("soul_urge"),
+                    numerology.get("person2", {}).get("soul_urge"),
+                    float(soul_score),
                 ),
             }
         )
 
     return dimensions
+
+
+def _soul_connection_reading(soul1, soul2, score: float) -> str:
+    """Describe the Soul Urge pair the Soul Connection score is based on.
+
+    It used to repeat the Life Path summary, so its text quoted a different
+    percentage from its own bar.
+    """
+    if not soul1 or not soul2:
+        return "How closely what you each want at heart lines up."
+    if soul1 == soul2:
+        return f"You both have Soul Urge {soul1}: at heart you want the same things."
+    pair = f"Soul Urge {soul1} and {soul2}"
+    if score >= 80:
+        return f"{pair}: what you each want at heart is close."
+    if score >= 65:
+        return f"{pair}: different inner needs that fit with some care."
+    return f"{pair}: quite different inner needs, so say plainly what matters to you."
 
 
 def _default_strengths(astro: Dict) -> List[str]:

@@ -14,7 +14,6 @@
   Content-Type: text/javascript; charset=utf-8
 
 /sw.js
-  Content-Type: text/javascript; charset=utf-8
   Cache-Control: no-cache
 
 /icons/*.png

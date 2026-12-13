@@ -47,6 +47,8 @@ class NatalChartData(BaseModel):
     planets: List[Dict[str, Any]]
     houses: List[Dict[str, Any]]
     aspects: List[Dict[str, Any]]
+    # Lunar nodes, Chiron, Part of Fortune and asteroids.
+    points: List[Dict[str, Any]] = []
     ascendant: Optional[Dict[str, Any]] = None
     midheaven: Optional[Dict[str, Any]] = None
 

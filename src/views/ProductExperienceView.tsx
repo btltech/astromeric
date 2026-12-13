@@ -198,6 +198,26 @@ function buildChartInsights(natalProfile: LiveNatalProfile | null): ExperienceIn
   return planetInsights.slice(0, 3);
 }
 
+// Same points and wording as the iOS chart's Key Points card.
+const KEY_POINT_MEANINGS: Array<[string, string]> = [
+  ['North Node', 'Where you are growing'],
+  ['South Node', 'What comes easily, and can hold you back'],
+  ['Chiron', 'An old hurt you learn to heal'],
+];
+
+function buildKeyPoints(natalProfile: LiveNatalProfile | null): ExperienceInsight[] {
+  const points = natalProfile?.chart.points ?? [];
+  const estimated = natalProfile?.chart.metadata?.birth_time_assumed ? ' (est.)' : '';
+  return KEY_POINT_MEANINGS.flatMap(([name, meaning]) => {
+    const point = points.find((item) => item.name === name);
+    if (!point) {
+      return [];
+    }
+    const house = point.house ? ` · House ${point.house}${estimated}` : '';
+    return [{ label: `${name} in ${point.sign}${house}`, text: meaning }];
+  });
+}
+
 function buildChartQualityStates(natalProfile: LiveNatalProfile | null): ChartQualityState[] {
   if (!natalProfile) {
     return [
@@ -481,6 +501,7 @@ export function ProductExperienceView() {
   const chartInsights = useMemo(() => buildChartInsights(natalProfile), [natalProfile]);
   const chartQualityStates = useMemo(() => buildChartQualityStates(natalProfile), [natalProfile]);
   const bigThreeSignals = useMemo(() => buildBigThreeSignals(natalProfile), [natalProfile]);
+  const keyPoints = useMemo(() => buildKeyPoints(natalProfile), [natalProfile]);
   const heroSignals = useMemo(
     () => buildHeroSignals(weeklyForecast, natalProfile, numerologyProfile, compatibilityResult),
     [compatibilityResult, natalProfile, numerologyProfile, weeklyForecast]
@@ -985,6 +1006,21 @@ export function ProductExperienceView() {
                   </div>
                 ))}
               </div>
+
+              {keyPoints.length > 0 && (
+                <div className="experience-insight-stack" aria-label="Key points">
+                  <div className="experience-card__header">
+                    <span>Key points</span>
+                    <strong>Points in your chart that are not planets</strong>
+                  </div>
+                  {keyPoints.map((point) => (
+                    <div key={point.label} className="experience-insight-item">
+                      <h3>{point.label}</h3>
+                      <p>{point.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </article>
           </div>
         </section>
