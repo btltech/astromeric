@@ -1,3 +1,4 @@
+import { BirthDateFields, useBirthDate } from './BirthDateFields';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -66,6 +67,7 @@ const slideVariants = {
 
 export function FortuneForm({ onSubmit, isLoading, showSaveOption = true }: Props) {
   const { t } = useTranslation();
+  const birthDate = useBirthDate();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(0);
   const [formData, setFormData] = useState<NewProfileForm>({
@@ -85,8 +87,12 @@ export function FortuneForm({ onSubmit, isLoading, showSaveOption = true }: Prop
       setErrors({ name: t('form.errors.nameRequired') });
       return;
     }
-    if (step === 2 && !formData.date_of_birth) {
-      setErrors({ date_of_birth: t('form.errors.dobRequired') });
+    if (step === 2 && !birthDate.value) {
+      setErrors({
+        date_of_birth: birthDate.empty
+          ? t('form.errors.dobRequired')
+          : 'Enter a valid birth date with a four-digit year.',
+      });
       return;
     }
     if (step === 3 && !locationIsSelected) {
@@ -163,7 +169,7 @@ export function FortuneForm({ onSubmit, isLoading, showSaveOption = true }: Prop
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
-    onSubmit(formData);
+    onSubmit({ ...formData, date_of_birth: birthDate.value });
   };
 
   return (
@@ -235,13 +241,12 @@ export function FortuneForm({ onSubmit, isLoading, showSaveOption = true }: Prop
           {step === 2 && (
             <div className="step-container">
               <div className="form-group">
-                <input
-                  type="date"
-                  value={formData.date_of_birth}
-                  onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
-                  onKeyDown={(e) => e.key === 'Enter' && nextStep()}
-                />
-                {errors.date_of_birth && <p className="error-text">{errors.date_of_birth}</p>}
+                <BirthDateFields date={birthDate} onEdit={() => setErrors({})} onEnter={nextStep} />
+                {errors.date_of_birth && (
+                  <p role="alert" className="error-text">
+                    {errors.date_of_birth}
+                  </p>
+                )}
               </div>
               <div className="form-group">
                 <label>{t('form.timeOfBirth')}</label>
@@ -279,7 +284,7 @@ export function FortuneForm({ onSubmit, isLoading, showSaveOption = true }: Prop
                 <article className="wizard-summary__item">
                   <span>Birth date</span>
                   <strong>
-                    {formData.date_of_birth}
+                    {birthDate.value}
                     {formData.time_of_birth ? ` at ${formData.time_of_birth}` : ' · time not added'}
                   </strong>
                 </article>
