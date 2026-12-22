@@ -1,3 +1,4 @@
+import { BirthDateFields, useBirthDate } from './BirthDateFields';
 import React, { useState } from 'react';
 import type { SavedProfile } from '../types';
 import { LocationAutocomplete } from './LocationAutocomplete';
@@ -19,7 +20,7 @@ const NO_PLACE: Place = {
 
 export function ProfileEditForm({ profile, onSave, onCancel }: Props) {
   const [name, setName] = useState(profile.name);
-  const [dateOfBirth, setDateOfBirth] = useState(profile.date_of_birth);
+  const birthDate = useBirthDate(profile.date_of_birth);
   const [timeOfBirth, setTimeOfBirth] = useState(profile.time_of_birth ?? '');
   const [place, setPlace] = useState<Place>({
     place_of_birth: profile.place_of_birth,
@@ -34,7 +35,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: Props) {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return setError('Enter a name.');
-    if (!dateOfBirth) return setError('Enter a birth date.');
+    if (!birthDate.value) return setError('Enter a valid birth date with a four-digit year.');
     if (searching && typed.trim()) {
       return setError('Choose a birthplace from the search results, or cancel the search.');
     }
@@ -42,7 +43,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: Props) {
       ...profile,
       ...place,
       name: name.trim(),
-      date_of_birth: dateOfBirth,
+      date_of_birth: birthDate.value,
       time_of_birth: timeOfBirth || null,
     });
   };
@@ -61,10 +62,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: Props) {
         <span>Name</span>
         <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
       </label>
-      <label>
-        <span>Birth date</span>
-        <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
-      </label>
+      <BirthDateFields date={birthDate} onEdit={() => setError('')} />
       <label>
         <span>Birth time (leave empty if unknown)</span>
         <input type="time" value={timeOfBirth} onChange={(e) => setTimeOfBirth(e.target.value)} />
