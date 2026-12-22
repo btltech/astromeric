@@ -1,3 +1,4 @@
+import { ProfileEditForm } from '../components/ProfileEditForm';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,12 +38,11 @@ vi.mock('../components/LocationAutocomplete', () => ({
 describe('FortuneForm', () => {
   const mockOnSubmit = vi.fn();
 
-  const getDateInput = async (container: HTMLElement) => {
-    await waitFor(() => {
-      expect(container.querySelector('input[type="date"]')).toBeInTheDocument();
-    });
-
-    return container.querySelector('input[type="date"]') as HTMLInputElement;
+  const enterDate = async (iso: string) => {
+    const [year, month, day] = iso.split('-');
+    fireEvent.change(await screen.findByLabelText('Day'), { target: { value: day } });
+    fireEvent.change(screen.getByLabelText('Month'), { target: { value: month } });
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: year } });
   };
 
   const getTimeInput = async (container: HTMLElement) => {
@@ -76,11 +76,10 @@ describe('FortuneForm', () => {
 
     // Step 2: DOB
     expect(await screen.findByText(/When were you born/i)).toBeInTheDocument();
-    const dateInput = await getDateInput(container);
     const timeInput = await getTimeInput(container);
 
     await user.type(timeInput!, '14:30');
-    fireEvent.change(dateInput!, { target: { value: '1990-05-15' } });
+    await enterDate('1990-05-15');
     await user.click(screen.getByRole('button', { name: /next/i }));
 
     // Step 3: Location
@@ -123,14 +122,13 @@ describe('FortuneForm', () => {
   });
 
   it('requires a confirmed location selection on step 3', async () => {
-    const { container } = render(<FortuneForm onSubmit={mockOnSubmit} isLoading={false} />);
+    render(<FortuneForm onSubmit={mockOnSubmit} isLoading={false} />);
     const user = userEvent.setup();
 
     await user.type(screen.getByPlaceholderText(/form\.fullNamePlaceholder/i), 'John Doe');
     await user.click(screen.getByRole('button', { name: /next/i }));
 
-    const dateInput = await getDateInput(container);
-    fireEvent.change(dateInput, { target: { value: '1990-05-15' } });
+    await enterDate('1990-05-15');
     await user.click(screen.getByRole('button', { name: /next/i }));
 
     expect(await screen.findByText(/Where were you born/i)).toBeInTheDocument();
@@ -142,7 +140,7 @@ describe('FortuneForm', () => {
     expect(screen.queryByText(/Ready for your destiny/i)).not.toBeInTheDocument();
   });
 
-  it('submits valid form data', async () => {
+  it('submits a 1959 birthday without navigating a calendar', async () => {
     const { container } = render(<FortuneForm onSubmit={mockOnSubmit} isLoading={false} />);
     const user = userEvent.setup();
 
@@ -152,9 +150,8 @@ describe('FortuneForm', () => {
 
     // Step 2
     expect(await screen.findByText(/When were you born/i)).toBeInTheDocument();
-    const dateInput = await getDateInput(container);
     const timeInput = await getTimeInput(container);
-    fireEvent.change(dateInput!, { target: { value: '1990-05-15' } });
+    await enterDate('1959-12-22');
     await user.type(timeInput!, '14:30');
     await user.click(screen.getByRole('button', { name: /next/i }));
 
@@ -170,7 +167,7 @@ describe('FortuneForm', () => {
     expect(mockOnSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Jane Doe',
-        date_of_birth: '1990-05-15',
+        date_of_birth: '1959-12-22',
         time_of_birth: '14:30',
         place_of_birth: 'New York, NY, USA',
       })
@@ -178,7 +175,7 @@ describe('FortuneForm', () => {
   });
 
   it('disables submit button when loading', async () => {
-    const { container } = render(<FortuneForm onSubmit={mockOnSubmit} isLoading={true} />);
+    render(<FortuneForm onSubmit={mockOnSubmit} isLoading={true} />);
     const user = userEvent.setup();
 
     // Go to last step
@@ -187,8 +184,7 @@ describe('FortuneForm', () => {
 
     // Wait for step 2
     expect(await screen.findByText(/When were you born/i)).toBeInTheDocument();
-    const dateInput = await getDateInput(container);
-    fireEvent.change(dateInput!, { target: { value: '1990-01-01' } });
+    await enterDate('1990-01-01');
     await user.click(screen.getByRole('button', { name: /next/i }));
 
     // Wait for step 3
@@ -203,7 +199,7 @@ describe('FortuneForm', () => {
   });
 
   it('updates location when LocationAutocomplete selects a place', async () => {
-    const { container } = render(<FortuneForm onSubmit={mockOnSubmit} isLoading={false} />);
+    render(<FortuneForm onSubmit={mockOnSubmit} isLoading={false} />);
     const user = userEvent.setup();
 
     // Step 1
@@ -212,8 +208,7 @@ describe('FortuneForm', () => {
 
     // Step 2
     expect(await screen.findByText(/When were you born/i)).toBeInTheDocument();
-    const dateInput = await getDateInput(container);
-    fireEvent.change(dateInput!, { target: { value: '1990-01-01' } });
+    await enterDate('1990-01-01');
     await user.click(screen.getByRole('button', { name: /next/i }));
 
     // Step 3: Location
@@ -398,4 +393,27 @@ describe('Skeleton Components', () => {
     const skeletons = document.querySelectorAll('.skeleton');
     expect(skeletons.length).toBeGreaterThan(0);
   });
+});
+
+it('rejects impossible dates and preserves a saved birthday until edited', async () => {
+  const onSave = vi.fn();
+  render(
+    <ProfileEditForm
+      profile={{ id: 1, name: 'Test', date_of_birth: '1959-12-22' }}
+      onSave={onSave}
+      onCancel={vi.fn()}
+    />
+  );
+  const user = userEvent.setup();
+  const day = screen.getByLabelText('Day');
+  expect(day).toHaveValue('22');
+  expect(screen.getByLabelText('Year')).toHaveValue('1959');
+  fireEvent.change(day, { target: { value: '29' } });
+  fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2' } });
+  await user.click(screen.getByText('Save changes'));
+  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent(/valid birth date/i);
+  fireEvent.change(screen.getByLabelText('Year'), { target: { value: '1960' } });
+  await user.click(screen.getByText('Save changes'));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date_of_birth: '1960-02-29' }));
 });
