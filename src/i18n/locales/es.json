@@ -34,6 +34,9 @@
     "fullName": "Nombre Completo",
     "fullNamePlaceholder": "ej. María García",
     "dateOfBirth": "Fecha de Nacimiento",
+    "birthDay": "Día",
+    "birthMonth": "Mes",
+    "birthYear": "Año",
     "dateOfBirthHint": "Se usa para calcular tu carta; no puede usarse para identificarte.",
     "timeOfBirth": "Hora de Nacimiento (Opcional)",
     "placeOfBirth": "Lugar de Nacimiento (Opcional)",
@@ -46,6 +49,7 @@
     "errors": {
       "nameRequired": "Por favor ingresa tu nombre completo.",
       "dobRequired": "Por favor proporciona tu fecha de nacimiento.",
+      "dobInvalid": "Por favor ingresa una fecha real con un año de cuatro dígitos.",
       "dobFuture": "La fecha de nacimiento no puede ser en el futuro."
     }
   },

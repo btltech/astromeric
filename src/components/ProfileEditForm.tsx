@@ -1,5 +1,6 @@
 import { BirthDateFields, useBirthDate } from './BirthDateFields';
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { SavedProfile } from '../types';
 import { LocationAutocomplete } from './LocationAutocomplete';
 
@@ -19,6 +20,7 @@ const NO_PLACE: Place = {
 };
 
 export function ProfileEditForm({ profile, onSave, onCancel }: Props) {
+  const { t } = useTranslation();
   const [name, setName] = useState(profile.name);
   const birthDate = useBirthDate(profile.date_of_birth);
   const [timeOfBirth, setTimeOfBirth] = useState(profile.time_of_birth ?? '');
@@ -35,7 +37,7 @@ export function ProfileEditForm({ profile, onSave, onCancel }: Props) {
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return setError('Enter a name.');
-    if (!birthDate.value) return setError('Enter a valid birth date with a four-digit year.');
+    if (birthDate.errorKey) return setError(t(birthDate.errorKey));
     if (searching && typed.trim()) {
       return setError('Choose a birthplace from the search results, or cancel the search.');
     }

@@ -87,12 +87,8 @@ export function FortuneForm({ onSubmit, isLoading, showSaveOption = true }: Prop
       setErrors({ name: t('form.errors.nameRequired') });
       return;
     }
-    if (step === 2 && !birthDate.value) {
-      setErrors({
-        date_of_birth: birthDate.empty
-          ? t('form.errors.dobRequired')
-          : 'Enter a valid birth date with a four-digit year.',
-      });
+    if (step === 2 && birthDate.errorKey) {
+      setErrors({ date_of_birth: t(birthDate.errorKey) });
       return;
     }
     if (step === 3 && !locationIsSelected) {
