@@ -11837,7 +11837,14 @@ p,
 }
 
 .step-container .form-group {
+  /* The card is narrow even on desktop, so labels sit above their fields. */
+  display: block;
   margin-bottom: 2rem;
+}
+
+.step-container .form-group label {
+  text-align: left;
+  padding-top: 0;
 }
 
 .step-container input {
@@ -11855,6 +11862,25 @@ p,
 .step-container input:focus {
   outline: none;
   border-bottom-color: var(--primary);
+}
+
+.step-container .save-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.step-container .save-profile-row input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+}
+
+.step-container .save-profile-row label {
+  margin-bottom: 0;
+  text-transform: none;
 }
 
 .wizard-summary {
@@ -11886,10 +11912,29 @@ p,
 
 .wizard-footer {
   display: flex;
+  /* Longer button words (French, Spanish) stack instead of widening the card. */
+  flex-wrap: wrap;
+  gap: 0.75rem;
   justify-content: space-between;
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.wizard-footer .btn-primary,
+.wizard-footer .btn-secondary {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .wizard-card {
+    /* Leave a phone's width to the fields and buttons, not to the padding. */
+    padding: 1.5rem 1.25rem !important;
+  }
 }
 
 .geo-indicator {
