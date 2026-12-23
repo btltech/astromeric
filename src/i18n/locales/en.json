@@ -34,6 +34,9 @@
     "fullName": "Full Name",
     "fullNamePlaceholder": "e.g. Jane Doe",
     "dateOfBirth": "Date of Birth",
+    "birthDay": "Day",
+    "birthMonth": "Month",
+    "birthYear": "Year",
     "dateOfBirthHint": "Used to calculate your chart; can't be used to identify you.",
     "timeOfBirth": "Time of Birth (Optional)",
     "placeOfBirth": "Place of Birth (Optional)",
@@ -46,6 +49,7 @@
     "errors": {
       "nameRequired": "Please enter your full name.",
       "dobRequired": "Please provide your date of birth.",
+      "dobInvalid": "Please enter a real date with a four-digit year.",
       "dobFuture": "Date of birth cannot be in the future."
     }
   },

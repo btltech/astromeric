@@ -40,9 +40,9 @@ describe('FortuneForm', () => {
 
   const enterDate = async (iso: string) => {
     const [year, month, day] = iso.split('-');
-    fireEvent.change(await screen.findByLabelText('Day'), { target: { value: day } });
-    fireEvent.change(screen.getByLabelText('Month'), { target: { value: month } });
-    fireEvent.change(screen.getByLabelText('Year'), { target: { value: year } });
+    fireEvent.change(await screen.findByLabelText('form.birthDay'), { target: { value: day } });
+    fireEvent.change(screen.getByLabelText('form.birthMonth'), { target: { value: month } });
+    fireEvent.change(screen.getByLabelText('form.birthYear'), { target: { value: year } });
   };
 
   const getTimeInput = async (container: HTMLElement) => {
@@ -405,15 +405,46 @@ it('rejects impossible dates and preserves a saved birthday until edited', async
     />
   );
   const user = userEvent.setup();
-  const day = screen.getByLabelText('Day');
+  const day = screen.getByLabelText('form.birthDay');
   expect(day).toHaveValue('22');
-  expect(screen.getByLabelText('Year')).toHaveValue('1959');
+  expect(screen.getByLabelText('form.birthYear')).toHaveValue('1959');
   fireEvent.change(day, { target: { value: '29' } });
-  fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2' } });
+  fireEvent.change(screen.getByLabelText('form.birthMonth'), { target: { value: '2' } });
   await user.click(screen.getByText('Save changes'));
   expect(onSave).not.toHaveBeenCalled();
-  expect(screen.getByRole('alert')).toHaveTextContent(/valid birth date/i);
-  fireEvent.change(screen.getByLabelText('Year'), { target: { value: '1960' } });
+  expect(screen.getByRole('alert')).toHaveTextContent('form.errors.dobInvalid');
+  fireEvent.change(screen.getByLabelText('form.birthYear'), { target: { value: '1960' } });
   await user.click(screen.getByText('Save changes'));
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date_of_birth: '1960-02-29' }));
+});
+
+it('stops a future birth date before it can be saved', async () => {
+  const onSave = vi.fn();
+  render(
+    <ProfileEditForm
+      profile={{ id: 1, name: 'Test', date_of_birth: '1959-12-22' }}
+      onSave={onSave}
+      onCancel={vi.fn()}
+    />
+  );
+  const user = userEvent.setup();
+  const year = screen.getByLabelText('form.birthYear');
+  fireEvent.change(year, { target: { value: String(new Date().getFullYear() + 1) } });
+  await user.click(screen.getByText('Save changes'));
+  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent('form.errors.dobFuture');
+  fireEvent.change(year, { target: { value: '1959' } });
+  await user.click(screen.getByText('Save changes'));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date_of_birth: '1959-12-22' }));
+});
+
+it('has the birth date words in every language', async () => {
+  const { default: i18n, languages } = await import('../i18n');
+  const keys = ['birthDay', 'birthMonth', 'birthYear'].map((key) => `form.${key}`);
+  keys.push('form.errors.dobInvalid', 'form.errors.dobFuture', 'form.errors.dobRequired');
+  for (const { code } of languages) {
+    for (const key of keys) {
+      expect(i18n.getResource(code, 'translation', key), `${code} ${key}`).toBeTruthy();
+    }
+  }
 });

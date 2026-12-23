@@ -34,6 +34,9 @@
     "fullName": "Nume Complet",
     "fullNamePlaceholder": "ex. Maria Ionescu",
     "dateOfBirth": "Data Nașterii",
+    "birthDay": "Ziua",
+    "birthMonth": "Luna",
+    "birthYear": "Anul",
     "dateOfBirthHint": "Folosit pentru a calcula harta ta; nu poate fi folosit pentru a te identifica.",
     "timeOfBirth": "Ora Nașterii (Opțional)",
     "placeOfBirth": "Locul Nașterii (Opțional)",
@@ -46,6 +49,7 @@
     "errors": {
       "nameRequired": "Te rugăm să introduci numele complet.",
       "dobRequired": "Te rugăm să furnizezi data nașterii.",
+      "dobInvalid": "Te rugăm să introduci o dată reală, cu anul din patru cifre.",
       "dobFuture": "Data nașterii nu poate fi în viitor."
     }
   },

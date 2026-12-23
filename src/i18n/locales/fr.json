@@ -34,6 +34,9 @@
     "fullName": "Nom Complet",
     "fullNamePlaceholder": "ex. Marie Dupont",
     "dateOfBirth": "Date de Naissance",
+    "birthDay": "Jour",
+    "birthMonth": "Mois",
+    "birthYear": "Année",
     "dateOfBirthHint": "Utilisé pour calculer votre thème; ne peut pas être utilisé pour vous identifier.",
     "timeOfBirth": "Heure de Naissance (Optionnel)",
     "placeOfBirth": "Lieu de Naissance (Optionnel)",
@@ -46,6 +49,7 @@
     "errors": {
       "nameRequired": "Veuillez entrer votre nom complet.",
       "dobRequired": "Veuillez fournir votre date de naissance.",
+      "dobInvalid": "Veuillez entrer une date réelle avec une année à quatre chiffres.",
       "dobFuture": "La date de naissance ne peut pas être dans le futur."
     }
   },
