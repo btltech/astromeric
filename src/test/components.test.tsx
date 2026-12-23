@@ -1,4 +1,9 @@
 import { ProfileEditForm } from '../components/ProfileEditForm';
+import en from '../i18n/locales/en.json';
+import es from '../i18n/locales/es.json';
+import fr from '../i18n/locales/fr.json';
+import ne from '../i18n/locales/ne.json';
+import ro from '../i18n/locales/ro.json';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -438,13 +443,10 @@ it('stops a future birth date before it can be saved', async () => {
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date_of_birth: '1959-12-22' }));
 });
 
-it('has the birth date words in every language', async () => {
-  const { default: i18n, languages } = await import('../i18n');
-  const keys = ['birthDay', 'birthMonth', 'birthYear'].map((key) => `form.${key}`);
-  keys.push('form.errors.dobInvalid', 'form.errors.dobFuture', 'form.errors.dobRequired');
-  for (const { code } of languages) {
-    for (const key of keys) {
-      expect(i18n.getResource(code, 'translation', key), `${code} ${key}`).toBeTruthy();
-    }
+it('has the birth date words in every language', () => {
+  for (const [code, { form }] of Object.entries({ en, es, fr, ne, ro })) {
+    const words = [form.dateOfBirth, form.birthDay, form.birthMonth, form.birthYear];
+    words.push(form.errors.dobInvalid, form.errors.dobFuture, form.errors.dobRequired);
+    expect(words.every(Boolean), code).toBe(true);
   }
 });
